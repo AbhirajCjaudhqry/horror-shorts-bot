@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+tmp/
+output/
+secrets/
+client_secret*.json
+refresh_token*.txt
+.oauth_state.json
