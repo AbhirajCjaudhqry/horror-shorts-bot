@@ -108,7 +108,7 @@ Story rules:
 - tags: 8-12 lowercase keywords (Hinglish / English).
 - scenes: for each scene give:
   * narration: the Hindi line (Devanagari only).
-  * setting: one of village, road, forest, haveli, room, corridor, terrace (pick what fits the moment; use at least 3 different settings across the story).
+  * setting: one of village, road, forest, haveli, room, corridor, terrace (pick what fits the moment; use at least 3 different settings across the story and never the same setting more than 3 times).
   * time: one of night, dusk, day, dark.
   * props: 0-3 items visible in the scene from this list only: lantern, mirror, photo, doll, bed, table, chair, almirah, door, window, well, handpump, tree, swing, bench, trunk, clock, cradle, tv, cycle, scarecrow, grave, cot.
   * hero: true if the main character is visible in this scene, else false.
@@ -176,7 +176,8 @@ def _validate(story: dict) -> dict:
             }
         )
         used_settings.add(setting)
-    # Keep the visuals varied even if the model repeats one location.
+    # Keep the visuals varied if the model repeats one location everywhere.
+    used_settings = {s["setting"] for s in story["scenes"]}
     if len(used_settings) < 3:
         rng = random.Random(story.get("title", ""))
         pool = [s for s in cartoon.SETTINGS if s not in used_settings]
@@ -185,7 +186,7 @@ def _validate(story: dict) -> dict:
             if pool:
                 s["setting"] = pool.pop()
                 s["props"] = []
-            if len(pool) == 0:
+            else:
                 break
     story["hero"] = cartoon.sanitize_hero(story.get("hero")) or cartoon.sanitize_hero({})
     story["villain"] = cartoon.sanitize_villain(story.get("villain"))

@@ -274,8 +274,8 @@ def bg_haveli(pen, time, seed):
 
 def bg_room(pen, time, seed):
     rng = random.Random(seed)
-    wall = rng.choice([(92, 82, 96), (88, 80, 76), (78, 88, 104)])
-    floor = (78, 58, 46)
+    wall = ((92, 82, 96), (88, 80, 76), (78, 88, 104))[seed % 3]
+    floor = ((78, 58, 46), (66, 60, 58), (86, 62, 50))[(seed // 3) % 3]
     fy = 1500
     pen.rect(0, 0, W, fy, wall, outline=False)
     pen.rect(0, fy, W, H, floor, outline=False)
@@ -283,8 +283,8 @@ def bg_room(pen, time, seed):
     pen.line([(0, fy + 36), (W, fy + 36)], width=4, fill=(42, 34, 36))
     for x in range(180, W, 240):
         pen.line([(x, 120), (x, fy - 30)], width=4, fill=(72, 64, 78) if wall[0] > 80 else (64, 62, 74))
-    # window with night view
-    wx = 250 if rng.random() < 0.5 else 830
+    # window with night view (side alternates between scenes)
+    wx = 250 if (seed // 2) % 2 == 0 else 830
     _window(pen, wx, 470, 250, 300, time, rng)
     dx = 830 if wx < 540 else 250
     pen.rrect(dx - 115, fy - 500, dx + 115, fy, r=6, fill=(104, 66, 46), ow=7)
