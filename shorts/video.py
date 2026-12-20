@@ -1,10 +1,25 @@
-"""Assemble the final vertical Short with ffmpeg (Ken Burns + Hindi captions)."""
+"""Assemble the vertical Short: 2D cut-out animation, captions, music + SFX."""
 import math
+import random
 import re
 import subprocess
 from pathlib import Path
 
-from .settings import FONT_DIR, FPS, HEIGHT, SCENE_GAP, WIDTH
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+from . import sfx
+from .settings import (
+    FONT_DIR,
+    FPS,
+    HEIGHT,
+    MUSIC_VOLUME,
+    OUTRO_PAD,
+    SCENE_GAP,
+    TRANSITION,
+    VOICE_VOLUME,
+    WIDTH,
+)
 from .tts import ffmpeg_exe
 
 CAPTION_MAX_CHARS = 22
@@ -33,7 +48,6 @@ def _ass_time(seconds: float) -> str:
 def _chunk_words(words: list[dict], text: str, duration: float) -> list[dict]:
     """Group word timings into short caption chunks."""
     if not words:
-        # Fallback: split the narration evenly across the audio.
         tokens = text.split()
         chunks = []
         step = max(1, CAPTION_MAX_WORDS)
@@ -61,7 +75,6 @@ def _chunk_words(words: list[dict], text: str, duration: float) -> list[dict]:
     if current:
         chunks.append({"start": current[0]["start"], "end": current[-1]["end"], "words": current})
 
-    # Make the captions continuous and readable.
     for i, chunk in enumerate(chunks):
         chunk["start"] = max(0.0, chunk["start"] - 0.08)
         limit = chunks[i + 1]["start"] if i + 1 < len(chunks) else duration
@@ -106,8 +119,8 @@ def _build_ass(scene_captions: list[dict]) -> str:
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, "
         "Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        "Style: Caption,Noto Sans Devanagari,88,&H0022F2FF,&H00FFFFFF,&H00000000,&H96000000,"
-        "-1,0,0,0,100,100,0,0,1,7,4,2,50,50,400,1\n\n"
+        "Style: Caption,Mukta,96,&H0022F2FF,&H00FFFFFF,&H00000000,&H96000000,"
+        "-1,0,0,0,100,100,0,0,1,7,4,2,40,40,380,1\n\n"
         "[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
@@ -120,7 +133,7 @@ def _build_ass(scene_captions: list[dict]) -> str:
             continue
         lines.append(
             f"Dialogue: 0,{_ass_time(caption['start'])},{_ass_time(caption['end'])},Caption,,0,0,0,,"
-            f"{{\\fad(120,120)}}{text}"
+            f"{{\\fad(90,80)\\fscx112\\fscy112\\t(0,110,\\fscx100\\fscy100)}}{text}"
         )
     return "\n".join(lines) + "\n"
 
@@ -141,65 +154,308 @@ def _zoom_expr(index: int, frames: int) -> tuple[str, str, str]:
     return zoom, x, y
 
 
-def render_short(scene_media: list[dict], workdir: Path, out_path: Path, log=print) -> Path:
-    """scene_media: list of {'image': Path, 'audio': Path, 'words': list, 'duration': float, 'text': str}."""
+def _make_fog_texture(path: Path, seed: int = 3, width: int = WIDTH * 2, height: int = HEIGHT) -> None:
+    rng = np.random.default_rng(seed)
+    small = rng.random((height // 24, width // 24)).astype(np.float32)
+    im = Image.fromarray((small * 255).astype(np.uint8), "L").resize((width, height), Image.BICUBIC)
+    im = im.filter(ImageFilter.GaussianBlur(28))
+    arr = np.asarray(im).astype(np.float32) / 255.0
+    alpha = np.clip((arr - 0.30) * 2.0, 0.0, 1.0) * 95
+    rgba = np.zeros((height, width, 4), dtype=np.uint8)
+    rgba[..., 0] = 188
+    rgba[..., 1] = 198
+    rgba[..., 2] = 214
+    rgba[..., 3] = alpha.astype(np.uint8)
+    Image.fromarray(rgba, "RGBA").save(path)
+
+
+def _make_particle_texture(path: Path, seed: int = 5) -> None:
+    """Seamless vertical tile of floating dust/embers (2 screens tall)."""
+    rng = random.Random(seed)
+    w, h = WIDTH, HEIGHT * 2
+    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    for _ in range(95):
+        x = rng.randint(0, w)
+        y = rng.randint(0, HEIGHT)
+        r = rng.choice([1, 1, 2, 2, 3, 4])
+        a = rng.randint(50, 170)
+        color = rng.choice([(255, 214, 150), (255, 190, 120), (225, 228, 240)])
+        for yy in (y, y + HEIGHT):
+            draw.ellipse((x - r, yy - r, x + r, yy + r), fill=color + (a,))
+    layer = layer.filter(ImageFilter.GaussianBlur(0.8))
+    layer.save(path)
+
+
+def _render_scene_video(
+    index: int,
+    scene: dict,
+    length: float,
+    workdir: Path,
+    hero_sprite: Path | None,
+    villain_sprite: Path | None,
+    is_last: bool,
+    fog_path: Path,
+    dust_path: Path,
+    log=print,
+) -> Path:
+    frames = max(2, int(math.ceil(length * FPS)))
+    zoom, zx, zy = _zoom_expr(index, frames)
+
+    inputs: list[str] = ["-loop", "1", "-framerate", str(FPS), "-t", f"{length + 0.2:.3f}", "-i", str(Path(scene["image"]).resolve())]
+    next_idx = 1
+    hero_idx = fog_idx = dust_idx = villain_idx = None
+
+    if hero_sprite and Path(hero_sprite).exists():
+        hero_idx = next_idx
+        inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{length + 0.2:.3f}", "-i", str(Path(hero_sprite).resolve())]
+        next_idx += 1
+    if is_last and villain_sprite and Path(villain_sprite).exists():
+        villain_idx = next_idx
+        inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{length + 0.2:.3f}", "-i", str(Path(villain_sprite).resolve())]
+        next_idx += 1
+    fog_idx = next_idx
+    inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{length + 0.2:.3f}", "-i", str(fog_path)]
+    next_idx += 1
+    dust_idx = next_idx
+    inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{length + 0.2:.3f}", "-i", str(dust_path)]
+
+    fc: list[str] = []
+    fc.append(
+        f"[0:v]scale={WIDTH * 3 // 2}:{HEIGHT * 3 // 2}:force_original_aspect_ratio=increase,"
+        f"crop={WIDTH * 3 // 2}:{HEIGHT * 3 // 2},"
+        f"zoompan=z='{zoom}':x='{zx}':y='{zy}':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS},"
+        f"eq=contrast=1.04:saturation=1.08,format=rgba[bg]"
+    )
+    cur = "bg"
+
+    # Fog layer drifting slowly back and forth.
+    fc.append(
+        f"[{fog_idx}:v]format=rgba,colorchannelmixer=aa=0.42,fps={FPS}[fog]"
+    )
+    fc.append(
+        f"[{cur}][fog]overlay=x='-540+190*sin(2*PI*t/16+{index * 1.3:.2f})':"
+        f"y='-30+18*sin(2*PI*t/23+{index:.2f})':eval=frame[v_fog]"
+    )
+    cur = "v_fog"
+
+    # Floating dust / embers drifting upward.
+    fc.append(f"[{dust_idx}:v]format=rgba,colorchannelmixer=aa=0.8,fps={FPS}[dust]")
+    fc.append(f"[{cur}][dust]overlay=x=0:y='-mod(t*22,{HEIGHT})':eval=frame[v_dust]")
+    cur = "v_dust"
+
+    scare_t = TRANSITION + 0.04  # segment starts one transition before its audio
+
+    if villain_idx is not None:
+        vh = 1280
+        fc.append(
+            f"[{villain_idx}:v]scale=-1:{vh}:flags=lanczos,format=rgba,"
+            f"colorchannelmixer=rr=0.66:gg=0.86:bb=0.80,"
+            f"fade=t=in:st={scare_t:.3f}:d=0.32:alpha=1[villain]"
+        )
+        fc.append(
+            f"[{cur}][villain]overlay=x='(W-w)/2+20*sin(2*PI*t/4.1)':"
+            f"y='250+14*sin(2*PI*t/3.3)':eval=frame:enable='gte(t,{scare_t:.3f})'[v_villain]"
+        )
+        cur = "v_villain"
+
+    if hero_idx is not None:
+        heights = [820, 880, 840, 920, 880, 950, 1020]
+        offsets = [70, -70, 45, -55, 60, 0, 0]
+        hh = heights[index % len(heights)]
+        dx = offsets[index % len(offsets)] if not is_last else 0
+        top = 1600 - hh
+        fade_out = ""
+        if not is_last:
+            fade_out = f",fade=t=out:st={max(0.0, length - 0.32):.3f}:d=0.30:alpha=1"
+        fc.append(
+            f"[{hero_idx}:v]scale=-1:{hh}:flags=lanczos,format=rgba,"
+            f"fade=t=in:st=0:d=0.28:alpha=1{fade_out}[hero]"
+        )
+        fc.append(
+            f"[{cur}][hero]overlay=x='(W-w)/2+{dx}+{26 if not is_last else 15}*sin(2*PI*t/{5.6 if not is_last else 3.1}+{index:.2f})':"
+            f"y='{top}+{7 if not is_last else 5}*sin(2*PI*t/{1.9 if not is_last else 1.1}+{index:.2f})'"
+            f":eval=frame[v_hero]"
+        )
+        cur = "v_hero"
+
+    if is_last:
+        ft = scare_t
+        fc.append(
+            f"[{cur}]scale={WIDTH + 28}:{HEIGHT + 50}:flags=bilinear,"
+            f"crop={WIDTH}:{HEIGHT}:"
+            f"x='(iw-{WIDTH})/2+if(between(t,{ft:.3f},{ft + 0.38:.3f}), 15*sin(t*92), 0)':"
+            f"y='(ih-{HEIGHT})/2+if(between(t,{ft:.3f},{ft + 0.38:.3f}), 11*cos(t*79), 0)',"
+            f"drawbox=x=0:y=0:w=iw:h=ih:color=white@0.85:t=fill:enable='between(t,{ft:.3f},{ft + 0.09:.3f})',"
+            f"drawbox=x=0:y=0:w=iw:h=ih:color=0xB41E1E@0.35:t=fill:enable='between(t,{ft + 0.09:.3f},{ft + 0.18:.3f})',"
+            f"format=yuv420p[vout]"
+        )
+        cur = "vout"
+    else:
+        fc.append(f"[{cur}]format=yuv420p[vout]")
+        cur = "vout"
+
+    seg_path = workdir / f"seg_{index:02d}.mp4"
+    _run(
+        [
+            *inputs,
+            "-filter_complex", ";".join(fc),
+            "-map", f"[{cur}]",
+            "-t", f"{length:.3f}",
+            "-an",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p",
+            "-r", str(FPS),
+            seg_path.name,
+        ],
+        cwd=workdir,
+    )
+    return seg_path
+
+
+def _build_audio(scene_media: list[dict], vdurs: list[float], workdir: Path, total: float, scene_starts: list[float], log=print) -> Path:
+    voice_parts: list[Path] = []
+    for i, scene in enumerate(scene_media):
+        part = workdir / f"voice_{i:02d}.wav"
+        vdur = vdurs[i]
+        chain = (
+            "aresample=44100,highpass=f=65,"
+            "equalizer=f=110:t=q:w=1.0:g=3.5,equalizer=f=3200:t=q:w=1.6:g=2.0,"
+            "acompressor=threshold=-20dB:ratio=3:attack=10:release=180:makeup=2,"
+            "aecho=0.8:0.68:52|104:0.22|0.10,alimiter=limit=0.95,"
+            f"apad=whole_dur={vdur:.3f}"
+        )
+        _run(
+            [
+                "-i", str(Path(scene["audio"]).resolve()),
+                "-af", chain,
+                "-t", f"{vdur:.3f}",
+                "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
+                part.name,
+            ],
+            cwd=workdir,
+        )
+        voice_parts.append(part)
+
+    alist = workdir / "audio_list.txt"
+    alist.write_text("".join(f"file '{p.name}'\n" for p in voice_parts), encoding="utf-8")
+    voice_full = workdir / "voice_full.wav"
+    _run(["-f", "concat", "-safe", "0", "-i", alist.name, "-c:a", "pcm_s16le", voice_full.name], cwd=workdir)
+
+    music_path = workdir / "music.wav"
+    has_music = False
+    try:
+        sfx.make_music(total, scene_starts, scene_starts[-1], music_path)
+        has_music = True
+    except Exception as exc:
+        log(f"[audio] music generation failed ({exc}); using voice only")
+
+    mix_path = workdir / "mix.wav"
+    if has_music:
+        filter_graph = (
+            f"[0:a]volume={VOICE_VOLUME:.3f}[v];"
+            f"[1:a]volume={MUSIC_VOLUME:.3f}[m];"
+            "[v][m]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0,"
+            "loudnorm=I=-14:TP=-1.2:LRA=11,aresample=44100[a]"
+        )
+        _run(
+            [
+                "-i", voice_full.name, "-i", music_path.name,
+                "-filter_complex", filter_graph,
+                "-map", "[a]", "-t", f"{total:.3f}",
+                "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
+                mix_path.name,
+            ],
+            cwd=workdir,
+        )
+    else:
+        _run(["-i", voice_full.name, "-c:a", "pcm_s16le", mix_path.name], cwd=workdir)
+    return mix_path
+
+
+def render_short(
+    scene_media: list[dict],
+    workdir: Path,
+    out_path: Path,
+    hero_sprite: Path | None = None,
+    villain_sprite: Path | None = None,
+    log=print,
+) -> Path:
+    """scene_media: list of {'image','audio','words','duration','text'}."""
     workdir = Path(workdir).resolve()
     out_path = Path(out_path).resolve()
     workdir.mkdir(parents=True, exist_ok=True)
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
+    n = len(scene_media)
+    vdurs = [float(s["duration"]) + SCENE_GAP for s in scene_media]
+    vdurs[-1] += OUTRO_PAD
+    scene_starts: list[float] = []
+    acc = 0.0
+    for d in vdurs:
+        scene_starts.append(acc)
+        acc += d
+    total = acc
+
+    # Global caption timeline.
     scene_captions: list[dict] = []
-    segment_paths: list[Path] = []
-    offset = 0.0
-
-    for index, scene in enumerate(scene_media):
+    for i, scene in enumerate(scene_media):
+        base = scene_starts[i]
         duration = float(scene["duration"])
-        video_duration = duration + SCENE_GAP
-        frames = max(2, int(math.ceil(video_duration * FPS)))
-
-        # Captions for this scene, shifted to the global timeline.
         for chunk in _chunk_words(scene.get("words", []), scene["text"], duration):
             scene_captions.append(
                 {
-                    "start": offset + chunk["start"],
-                    "end": offset + min(chunk["end"], duration),
+                    "start": base + chunk["start"],
+                    "end": base + min(chunk["end"], duration),
                     "text": " ".join(w["text"] for w in chunk["words"]),
                 }
             )
 
-        zoom, x, y = _zoom_expr(index, frames)
-        image_path = Path(scene["image"]).resolve()
-        audio_path = Path(scene["audio"]).resolve()
-        segment = workdir / f"seg_{index:02d}.mp4"
-        filter_complex = (
-            f"[0:v]scale={WIDTH * 3 // 2}:{HEIGHT * 3 // 2}:force_original_aspect_ratio=increase,"
-            f"crop={WIDTH * 3 // 2}:{HEIGHT * 3 // 2},"
-            f"zoompan=z='{zoom}':x='{x}':y='{y}':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS},"
-            f"format=yuv420p[v];"
-            f"[1:a]apad=whole_dur={video_duration:.3f},aresample=44100,"
-            f"aformat=sample_fmts=fltp:channel_layouts=stereo[a]"
-        )
-        _run(
-            [
-                "-i", str(image_path),
-                "-i", str(audio_path),
-                "-filter_complex", filter_complex,
-                "-map", "[v]", "-map", "[a]",
-                "-t", f"{video_duration:.3f}",
-                "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-                "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
-                str(segment),
-            ],
-            cwd=workdir,
-        )
-        segment_paths.append(segment)
-        offset += video_duration
-        log(f"[video] scene {index + 1}/{len(scene_media)} done ({video_duration:.1f}s)")
+    log(f"[video] rendering {n} animated scenes, total {total:.1f}s")
 
-    concat_file = workdir / "concat.txt"
-    concat_file.write_text("".join(f"file '{p.name}'\n" for p in segment_paths), encoding="utf-8")
-    raw_path = workdir / "raw.mp4"
-    _run(["-f", "concat", "-safe", "0", "-i", concat_file.name, "-c", "copy", raw_path.name], cwd=workdir)
+    fog_path = workdir / "fog.png"
+    dust_path = workdir / "dust.png"
+    _make_fog_texture(fog_path)
+    _make_particle_texture(dust_path)
+
+    segments: list[Path] = []
+    for i, scene in enumerate(scene_media):
+        if i < n - 1:
+            length = scene_starts[i + 1] - scene_starts[i] + TRANSITION
+        else:
+            length = total - scene_starts[i] + TRANSITION
+        seg = _render_scene_video(
+            i, scene, length, workdir, hero_sprite, villain_sprite, i == n - 1, fog_path, dust_path, log=log
+        )
+        segments.append(seg)
+        log(f"[video] scene {i + 1}/{n} animated ({length:.1f}s)")
+
+    # Cross-fade all scenes into one continuous video.
+    inputs: list[str] = []
+    for seg in segments:
+        inputs += ["-i", seg.name]
+    fc: list[str] = []
+    prev = "[0:v]"
+    for i in range(1, n):
+        offset = scene_starts[i] - TRANSITION
+        transition = "fadewhite" if i == n - 1 else "fade"
+        out = f"[x{i}]"
+        fc.append(
+            f"{prev}[{i}:v]xfade=transition={transition}:duration={TRANSITION:.3f}:offset={offset:.3f}{out}"
+        )
+        prev = out
+    raw_path = workdir / "raw_video.mp4"
+    _run(
+        [
+            *inputs,
+            "-filter_complex", ";".join(fc),
+            "-map", prev,
+            "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-r", str(FPS),
+            raw_path.name,
+        ],
+        cwd=workdir,
+    )
+
+    mix_path = _build_audio(scene_media, vdurs, workdir, total, scene_starts, log=log)
 
     ass_path = workdir / "captions.ass"
     ass_path.write_text(_build_ass(scene_captions), encoding="utf-8")
@@ -207,12 +463,16 @@ def render_short(scene_media: list[dict], workdir: Path, out_path: Path, log=pri
     _run(
         [
             "-i", raw_path.name,
+            "-i", mix_path.name,
             "-vf", f"ass={ass_path.name}:fontsdir='{fonts_arg}'",
+            "-map", "0:v", "-map", "1:a",
             "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-            "-c:a", "copy",
+            "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
             "-movflags", "+faststart",
+            "-t", f"{total:.3f}",
             str(out_path),
         ],
         cwd=workdir,
     )
+    log(f"[video] muxed with captions + music: {out_path}")
     return out_path

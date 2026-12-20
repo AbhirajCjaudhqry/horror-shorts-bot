@@ -1,4 +1,4 @@
-"""Daily pipeline: story -> voice -> images -> video -> YouTube upload."""
+"""Daily pipeline: story -> voice -> 2D anime art -> animated video -> YouTube upload."""
 import argparse
 import datetime
 import shutil
@@ -12,6 +12,18 @@ from .settings import OUTPUT_DIR, TMP_DIR, env
 
 def log(message: str) -> None:
     print(message, flush=True)
+
+
+BG_STYLE = (
+    "2D anime horror illustration background, flat cel shading, bold clean black ink outlines, "
+    "dark moody teal purple and crimson palette, cinematic lighting, Indian setting, "
+    "vertical 9:16 composition, no text, no watermark, no logo"
+)
+
+SPRITE_STYLE = (
+    "2D anime cartoon character cutout, flat cel shading, bold black ink outlines, full body head to toe, "
+    "standing front view, plain solid white background, no text, no watermark, no logo"
+)
 
 
 def make_one(index: int, run_state: dict, no_upload: bool) -> dict | None:
@@ -36,28 +48,44 @@ def make_one(index: int, run_state: dict, no_upload: bool) -> dict | None:
     workdir.mkdir(parents=True, exist_ok=True)
 
     log(f"[main] story: {chosen['title']} ({len(chosen['scenes'])} scenes)")
+    log(f"[main] image provider: {images.provider()}")
 
-    # Voice + images per scene.
-    scene_media = []
     base_seed = story.random_seed()
+
+    # 2D character cutouts (animated over the backgrounds later).
+    hero_sprite = None
+    villain_sprite = None
+    hero_prompt = f"{chosen.get('hero_sprite') or chosen['character']}. {SPRITE_STYLE}"
+    hero_sprite = images.make_sprite(hero_prompt, workdir / "hero.png", base_seed + 100, log=log)
+    time.sleep(images.gap_seconds())
+    if chosen.get("villain_sprite"):
+        villain_prompt = f"{chosen['villain_sprite']}. {SPRITE_STYLE}"
+        villain_sprite = images.make_sprite(villain_prompt, workdir / "villain.png", base_seed + 200, log=log)
+        time.sleep(images.gap_seconds())
+
+    # Voice for the whole story (one consistent narrator voice), then background art per scene.
+    voices = tts.synth_scenes([s["narration"] for s in chosen["scenes"]], workdir, log=log)
+    scene_media = []
     for scene_index, scene in enumerate(chosen["scenes"]):
-        audio = tts.synth_scene(scene["narration"], workdir, scene_index, log=log)
-        prompt = (
-            f"{chosen['character']}. {scene['image_prompt']}. "
-            "Vertical 9:16 cinematic dark horror illustration, Indian setting, moody lighting, "
-            "film still, high detail, no text, no watermark."
-        )
+        prompt = f"{scene['image_prompt']}. {BG_STYLE}"
         image_path = workdir / f"scene_{scene_index:02d}.jpg"
         images.make_scene_image(prompt, image_path, base_seed + scene_index, log=log)
         time.sleep(images.gap_seconds())
-        scene_media.append({**audio, "image": image_path})
+        scene_media.append({**voices[scene_index], "image": image_path})
 
     total = sum(s["duration"] for s in scene_media)
     log(f"[main] voice total {total:.1f}s")
 
     day_dir = OUTPUT_DIR / datetime.datetime.now().strftime("%Y-%m-%d")
     out_path = day_dir / f"short-{index}.mp4"
-    video.render_short(scene_media, workdir, out_path, log=log)
+    video.render_short(
+        scene_media,
+        workdir,
+        out_path,
+        hero_sprite=hero_sprite,
+        villain_sprite=villain_sprite,
+        log=log,
+    )
     log(f"[main] video ready: {out_path}")
 
     video_id = None
