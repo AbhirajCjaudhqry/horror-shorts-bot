@@ -1,29 +1,16 @@
-"""Daily pipeline: story -> voice -> 2D anime art -> animated video -> YouTube upload."""
+"""Daily pipeline: story -> voice -> flat 2D cartoon art -> animated video -> QA -> YouTube upload."""
 import argparse
 import datetime
 import shutil
 import sys
-import time
 import traceback
 
-from . import images, state, story, tts, upload, video
+from . import cartoon, qa, state, story, tts, upload, video
 from .settings import OUTPUT_DIR, TMP_DIR, env
 
 
 def log(message: str) -> None:
     print(message, flush=True)
-
-
-BG_STYLE = (
-    "2D anime horror illustration background, flat cel shading, bold clean black ink outlines, "
-    "dark moody teal purple and crimson palette, cinematic lighting, Indian setting, "
-    "vertical 9:16 composition, no text, no watermark, no logo"
-)
-
-SPRITE_STYLE = (
-    "2D anime cartoon character cutout, flat cel shading, bold black ink outlines, full body head to toe, "
-    "standing front view, plain solid white background, no text, no watermark, no logo"
-)
 
 
 def make_one(index: int, run_state: dict, no_upload: bool) -> dict | None:
@@ -48,30 +35,29 @@ def make_one(index: int, run_state: dict, no_upload: bool) -> dict | None:
     workdir.mkdir(parents=True, exist_ok=True)
 
     log(f"[main] story: {chosen['title']} ({len(chosen['scenes'])} scenes)")
-    log(f"[main] image provider: {images.provider()}")
 
     base_seed = story.random_seed()
 
-    # 2D character cutouts (animated over the backgrounds later).
-    hero_sprite = None
-    villain_sprite = None
-    hero_prompt = f"{chosen.get('hero_sprite') or chosen['character']}. {SPRITE_STYLE}"
-    hero_sprite = images.make_sprite(hero_prompt, workdir / "hero.png", base_seed + 100, log=log)
-    time.sleep(images.gap_seconds())
-    if chosen.get("villain_sprite"):
-        villain_prompt = f"{chosen['villain_sprite']}. {SPRITE_STYLE}"
-        villain_sprite = images.make_sprite(villain_prompt, workdir / "villain.png", base_seed + 200, log=log)
-        time.sleep(images.gap_seconds())
+    # Flat 2D cartoon cutouts drawn by code (fast and consistent).
+    hero_sprite = cartoon.hero_sprite(chosen["hero"], workdir / "hero.png")
+    villain_sprite = cartoon.villain_sprite(chosen.get("villain"), workdir / "villain.png")
+    log(f"[main] cartoon sprites ready (villain={'yes' if villain_sprite else 'no'})")
 
-    # Voice for the whole story (one consistent narrator voice), then background art per scene.
+    # Voice for the whole story (one consistent narrator voice), checked against the script.
     voices = tts.synth_scenes([s["narration"] for s in chosen["scenes"]], workdir, log=log)
     scene_media = []
     for scene_index, scene in enumerate(chosen["scenes"]):
-        prompt = f"{scene['image_prompt']}. {BG_STYLE}"
         image_path = workdir / f"scene_{scene_index:02d}.jpg"
-        images.make_scene_image(prompt, image_path, base_seed + scene_index, log=log)
-        time.sleep(images.gap_seconds())
-        scene_media.append({**voices[scene_index], "image": image_path})
+        cartoon.render_scene(scene, image_path, base_seed + scene_index)
+        log(f"[main] scene {scene_index + 1}: {scene['setting']}/{scene['time']} props={scene['props']} hero={scene['hero']} villain={scene['villain']}")
+        scene_media.append(
+            {
+                **voices[scene_index],
+                "image": image_path,
+                "hero": bool(scene.get("hero", True)),
+                "villain": bool(scene.get("villain")) and villain_sprite is not None,
+            }
+        )
 
     total = sum(s["duration"] for s in scene_media)
     log(f"[main] voice total {total:.1f}s")
@@ -87,6 +73,12 @@ def make_one(index: int, run_state: dict, no_upload: bool) -> dict | None:
         log=log,
     )
     log(f"[main] video ready: {out_path}")
+
+    # Check everything before uploading.
+    problems = qa.check_video(out_path, workdir)
+    if problems:
+        raise RuntimeError("Pre-upload check failed: " + "; ".join(problems))
+    log("[qa] pre-upload check passed")
 
     video_id = None
     if not no_upload:
@@ -108,7 +100,7 @@ def make_one(index: int, run_state: dict, no_upload: bool) -> dict | None:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Make daily Hindi horror Shorts")
-    parser.add_argument("--count", type=int, default=int(env("SHORTS_PER_RUN", "3")))
+    parser.add_argument("--count", type=int, default=int(env("SHORTS_PER_RUN", "1")))
     parser.add_argument("--no-upload", action="store_true")
     parser.add_argument("--keep-temp", action="store_true")
     args = parser.parse_args(argv)

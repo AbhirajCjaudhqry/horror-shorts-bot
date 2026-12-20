@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import requests
 
+from . import qa
 from .settings import (
     GEMINI_TTS_MODEL,
     GEMINI_TTS_VOICE,
@@ -24,11 +25,6 @@ from .settings import (
 )
 
 GEMINI_TTS_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-GEMINI_STYLE = (
-    "Read the following Hindi horror story aloud in a deep, suspenseful male narrator voice "
-    "at a natural, slightly fast storytelling pace. Pause clearly between paragraphs. "
-    "Only speak the story text, nothing else:\n\n"
-)
 EDGE_MODELS = ("gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts")
 
 
@@ -112,8 +108,10 @@ def _gemini_tts_request(text: str) -> bytes:
     api_key = env("GEMINI_API_KEY")
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY is not set")
+    # Send ONLY the story text. Style instructions get read aloud by TTS models,
+    # so the voice itself (Charon) gives the deep tone.
     body = {
-        "contents": [{"role": "user", "parts": [{"text": GEMINI_STYLE + text}]}],
+        "contents": [{"role": "user", "parts": [{"text": text}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {
@@ -123,17 +121,11 @@ def _gemini_tts_request(text: str) -> bytes:
     }
     errors: list[str] = []
     for model in _model_chain():
-        # The main voice model follows style instructions; fallback models read
-        # any instruction aloud, so they get the plain story text only.
-        request_body = body if model == GEMINI_TTS_MODEL else {
-            **body,
-            "contents": [{"role": "user", "parts": [{"text": text}]}],
-        }
         try:
             response = requests.post(
                 GEMINI_TTS_URL.format(model=model),
                 headers={"x-goog-api-key": api_key},
-                json=request_body,
+                json=body,
                 timeout=240,
             )
         except requests.RequestException as exc:
@@ -257,6 +249,31 @@ def _split_story_audio(samples: np.ndarray, rate: int, texts: list[str], log=pri
     return segments
 
 
+def _concat_wavs(paths: list[Path], out_path: Path) -> None:
+    frames = []
+    params = None
+    for p in paths:
+        with wave.open(str(p), "rb") as reader:
+            if params is None:
+                params = reader.getparams()
+            frames.append(reader.readframes(reader.getnframes()))
+    if params is None:
+        raise RuntimeError("No audio to join")
+    with wave.open(str(out_path), "wb") as writer:
+        writer.setparams(params)
+        writer.writeframes(b"".join(frames))
+
+
+def _verify_voice(results: list[dict], texts: list[str], workdir: Path, tag: str, log=print) -> None:
+    """Make sure the audio speaks the story and not a prompt. Raises on mismatch."""
+    combined = workdir / f"_voice_check_{tag}.wav"
+    _concat_wavs([r["audio"] for r in results], combined)
+    ok, detail = qa.voice_matches(combined, "\n\n".join(texts))
+    log(f"[tts] voice check ({tag}): {detail}")
+    if ok is False:
+        raise RuntimeError(f"Voice check failed: {detail}")
+
+
 def _synth_gemini(texts: list[str], workdir: Path, log=print) -> list[dict]:
     raw = _gemini_tts_request("\n\n".join(texts))
     samples, rate = _read_wav_mono(raw)
@@ -333,12 +350,14 @@ def synth_scenes(texts: list[str], workdir: Path, log=print) -> list[dict]:
     if TTS_PROVIDER == "gemini" and env("GEMINI_API_KEY"):
         try:
             results = _synth_gemini(texts, workdir, log=log)
+            _verify_voice(results, texts, workdir, "gemini", log=log)
             total = sum(r["duration"] for r in results)
             log(f"[tts] Gemini voice {GEMINI_TTS_VOICE}: {len(results)} scenes, {total:.1f}s total")
             return results
         except Exception as exc:
             log(f"[tts] Gemini TTS failed ({str(exc)[:200]}); using edge-tts for the whole short")
     results = [_synth_edge(text, workdir, i, log=log) for i, text in enumerate(texts)]
+    _verify_voice(results, texts, workdir, "edge", log=log)
     total = sum(r["duration"] for r in results)
     log(f"[tts] edge voice {TTS_VOICE}: {len(results)} scenes, {total:.1f}s total")
     return results

@@ -119,8 +119,8 @@ def _build_ass(scene_captions: list[dict]) -> str:
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, "
         "Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        "Style: Caption,Mukta,96,&H0022F2FF,&H00FFFFFF,&H00000000,&H96000000,"
-        "-1,0,0,0,100,100,0,0,1,7,4,2,40,40,380,1\n\n"
+        "Style: Caption,Mukta,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,"
+        "-1,0,0,0,100,100,0,0,1,8,3,2,40,40,300,1\n\n"
         "[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
@@ -142,13 +142,13 @@ def _zoom_expr(index: int, frames: int) -> tuple[str, str, str]:
     span = max(frames - 1, 1)
     mode = index % 3
     if mode == 0:
-        zoom = f"1+0.14*on/{span}"
+        zoom = f"1+0.06*on/{span}"
         y = "ih/2-(ih/zoom/2)"
     elif mode == 1:
-        zoom = f"1.14-0.14*on/{span}"
+        zoom = f"1.06-0.06*on/{span}"
         y = "ih/2-(ih/zoom/2)"
     else:
-        zoom = f"1+0.16*on/{span}"
+        zoom = f"1+0.07*on/{span}"
         y = f"(ih-ih/zoom)*(0.35+0.35*on/{span})"
     x = "iw/2-(iw/zoom/2)"
     return zoom, x, y
@@ -206,11 +206,11 @@ def _render_scene_video(
     next_idx = 1
     hero_idx = fog_idx = dust_idx = villain_idx = None
 
-    if hero_sprite and Path(hero_sprite).exists():
+    if hero_sprite and Path(hero_sprite).exists() and scene.get("hero", True):
         hero_idx = next_idx
         inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{length + 0.2:.3f}", "-i", str(Path(hero_sprite).resolve())]
         next_idx += 1
-    if is_last and villain_sprite and Path(villain_sprite).exists():
+    if villain_sprite and Path(villain_sprite).exists() and (scene.get("villain", False) or is_last):
         villain_idx = next_idx
         inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{length + 0.2:.3f}", "-i", str(Path(villain_sprite).resolve())]
         next_idx += 1
@@ -245,17 +245,18 @@ def _render_scene_video(
     cur = "v_dust"
 
     scare_t = TRANSITION + 0.04  # segment starts one transition before its audio
+    villain_t = scare_t if is_last else TRANSITION + 0.05
 
     if villain_idx is not None:
-        vh = 1280
+        vh = 1220
         fc.append(
             f"[{villain_idx}:v]scale=-1:{vh}:flags=lanczos,format=rgba,"
-            f"colorchannelmixer=rr=0.66:gg=0.86:bb=0.80,"
-            f"fade=t=in:st={scare_t:.3f}:d=0.32:alpha=1[villain]"
+            f"colorchannelmixer=rr=0.86:gg=0.92:bb=0.94,"
+            f"fade=t=in:st={villain_t:.3f}:d=0.35:alpha=1[villain]"
         )
         fc.append(
-            f"[{cur}][villain]overlay=x='(W-w)/2+20*sin(2*PI*t/4.1)':"
-            f"y='250+14*sin(2*PI*t/3.3)':eval=frame:enable='gte(t,{scare_t:.3f})'[v_villain]"
+            f"[{cur}][villain]overlay=x='(W-w)/2+26*sin(2*PI*t/4.1)':"
+            f"y='220+18*sin(2*PI*t/3.3)':eval=frame:enable='gte(t,{villain_t:.3f})'[v_villain]"
         )
         cur = "v_villain"
 
@@ -318,7 +319,7 @@ def _build_audio(scene_media: list[dict], vdurs: list[float], workdir: Path, tot
         part = workdir / f"voice_{i:02d}.wav"
         vdur = vdurs[i]
         chain = (
-            "aresample=44100,highpass=f=65,"
+            "aresample=44100,atempo=0.86,highpass=f=65,"
             "equalizer=f=110:t=q:w=1.0:g=3.5,equalizer=f=3200:t=q:w=1.6:g=2.0,"
             "acompressor=threshold=-20dB:ratio=3:attack=10:release=180:makeup=2,"
             "aecho=0.8:0.68:52|104:0.22|0.10,alimiter=limit=0.95,"
