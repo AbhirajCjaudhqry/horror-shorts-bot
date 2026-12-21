@@ -5,7 +5,7 @@ Daily 3 Hindi horror Shorts banata hai aur aapke YouTube channel par upload kart
 Pipeline:
 
 1. **Story** — Gemini API (free) nayi Hindi horror story + 7 scenes + image prompts + title/description/tags likhta hai
-2. **Voice** — edge-tts (`hi-IN-MadhurNeural`, Hindi) har scene ka audio
+2. **Voice** — Gemini TTS (Charon), ek request per scene line, har line STT se verify; edge-tts fallback
 3. **Images** — Pollinations (free) har scene ki vertical image
 4. **Video** — ffmpeg: 1080x1920, zoom/pan effect, Hindi captions (Noto Sans Devanagari), AAC audio
 5. **Upload** — YouTube Data API v3 (OAuth refresh token)

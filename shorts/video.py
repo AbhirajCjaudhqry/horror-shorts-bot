@@ -22,8 +22,14 @@ from .settings import (
 )
 from .tts import ffmpeg_exe
 
-CAPTION_MAX_CHARS = 22
-CAPTION_MAX_WORDS = 4
+CAPTION_MAX_CHARS = 24
+CAPTION_MAX_WORDS = 5
+
+# Words to highlight in gold in captions (generic desi-horror keywords + digits handled separately).
+HIGHLIGHT_WORDS = {
+    "रात", "भूत", "चुड़ैल", "दरवाज़ा", "खिड़की", "आईना", "अलमारी", "पीछे",
+    "खींच", "कैद", "आवाज़", "ठंडा", "तीन", "दस्तक", "सफ़ेद", "काँपते",
+}
 
 
 def _run(args: list[str], cwd: Path, log=print) -> None:
@@ -75,6 +81,20 @@ def _chunk_words(words: list[dict], text: str, duration: float) -> list[dict]:
     if current:
         chunks.append({"start": current[0]["start"], "end": current[-1]["end"], "words": current})
 
+    # Merge a trailing one-word card into the previous card when it fits.
+    while (len(chunks) >= 2 and len(chunks[-1]["words"]) == 1
+           and len(chunks[-2]["words"]) <= CAPTION_MAX_WORDS
+           and len(chunks[-2]["words"]) + 1 <= 6
+           and len(" ".join(w["text"] for w in chunks[-2]["words"] + chunks[-1]["words"])) <= 30):
+        chunks[-2]["words"] = chunks[-2]["words"] + chunks[-1]["words"]
+        chunks[-2]["end"] = chunks[-1]["end"]
+        chunks.pop()
+    # Move a leading single-word card into the next card.
+    if len(chunks) >= 2 and len(chunks[0]["words"]) == 1 and len(chunks[1]["words"]) > 3:
+        chunks[1]["words"].insert(0, chunks[0]["words"].pop())
+        chunks[1]["start"] = chunks[0]["start"]
+        chunks.pop(0)
+
     for i, chunk in enumerate(chunks):
         chunk["start"] = max(0.0, chunk["start"] - 0.08)
         limit = chunks[i + 1]["start"] if i + 1 < len(chunks) else duration
@@ -104,6 +124,16 @@ def _two_lines(text: str) -> str:
 def _caption_text(text: str) -> str:
     text = re.sub(r"\s+", " ", text).strip()
     text = text.replace("{", "(").replace("}", ")")
+    # Highlight keywords / numbers in gold.
+    words = text.split()
+    out = []
+    for w in words:
+        clean = w.strip("।?!,.;:")
+        if clean in HIGHLIGHT_WORDS or any(ch.isdigit() for ch in clean):
+            out.append(f"{{\\c&H5AD7FF&}}{w}{{\\c&HFFFFFF&}}")
+        else:
+            out.append(w)
+    text = " ".join(out)
     return _two_lines(text)
 
 
@@ -226,7 +256,7 @@ def _render_scene_video(
         f"[0:v]scale={WIDTH * 3 // 2}:{HEIGHT * 3 // 2}:force_original_aspect_ratio=increase,"
         f"crop={WIDTH * 3 // 2}:{HEIGHT * 3 // 2},"
         f"zoompan=z='{zoom}':x='{zx}':y='{zy}':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS},"
-        f"eq=contrast=1.08:saturation=1.12:brightness=0.03,format=rgba[bg]"
+        f"eq=contrast=1.08:saturation=1.12:brightness=0.03,vignette=PI/5,format=rgba[bg]"
     )
     cur = "bg"
 
@@ -333,7 +363,7 @@ def _build_audio(scene_media: list[dict], vdurs: list[float], workdir: Path, tot
         part = workdir / f"voice_{i:02d}.wav"
         vdur = vdurs[i]
         chain = (
-            "aresample=44100,atempo=1.04,highpass=f=65,"
+            "aresample=44100,atempo=1.08,highpass=f=65,"
             "equalizer=f=110:t=q:w=1.0:g=3.5,equalizer=f=3200:t=q:w=1.6:g=2.0,"
             "acompressor=threshold=-20dB:ratio=3:attack=10:release=180:makeup=2,"
             "aecho=0.8:0.68:52|104:0.22|0.10,alimiter=limit=0.95,"

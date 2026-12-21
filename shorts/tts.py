@@ -344,10 +344,55 @@ def _synth_edge(text: str, workdir: Path, index: int, log=print) -> dict:
     return {"audio": mp3_path, "words": words, "duration": duration, "text": text}
 
 
+def _synth_gemini_perline(texts: list[str], workdir: Path, log=print) -> list[dict]:
+    """Synthesize one Gemini TTS request per line (film-quality sync + STT verify per line)."""
+    results: list[dict] = []
+    for i, text in enumerate(texts):
+        path = workdir / f"scene_{i:02d}.wav"
+        raw = None
+        for attempt in range(3):
+            try:
+                raw = _gemini_tts_request(text)
+                break
+            except Exception as exc:  # noqa: BLE001
+                log(f"[tts] line {i + 1} attempt {attempt + 1} failed: {str(exc)[:120]}")
+                time.sleep(4 * (attempt + 1))
+        if raw is None:
+            raise RuntimeError(f"TTS failed for line {i + 1}")
+        samples, rate = _read_wav_mono(raw)
+        if samples.size / rate > 60:
+            raise RuntimeError(f"TTS audio too long for line {i + 1}")
+        trimmed = _trim_segment(samples, rate, float(np.max(np.abs(samples))))
+        if trimmed.size / rate < 0.4:
+            raise RuntimeError(f"TTS audio too short for line {i + 1}")
+        with wave.open(str(path), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(rate)
+            w.writeframes(trimmed.astype(np.int16).tobytes())
+        duration = trimmed.size / rate
+        ok, detail = qa.voice_matches(path, text)
+        log(f"[tts] line {i + 1:02d}: {duration:.2f}s check={ok} {str(detail)[:80]}")
+        if ok is False:
+            raise RuntimeError(f"Voice check failed line {i + 1}: {detail}")
+        results.append({"audio": path, "words": estimate_words(text, duration), "duration": duration, "text": text})
+        time.sleep(1.0)
+    return results
+
+
 def synth_scenes(texts: list[str], workdir: Path, log=print) -> list[dict]:
     """Create all scene audios in the same voice. Returns list of dicts."""
     workdir.mkdir(parents=True, exist_ok=True)
     if TTS_PROVIDER == "gemini" and env("GEMINI_API_KEY"):
+        # Per-line synthesis first (film-quality sync + STT verify per line).
+        try:
+            results = _synth_gemini_perline(texts, workdir, log=log)
+            total = sum(r["duration"] for r in results)
+            log(f"[tts] Gemini per-line voice {GEMINI_TTS_VOICE}: {len(results)} scenes, {total:.1f}s total")
+            return results
+        except Exception as exc:
+            log(f"[tts] per-line Gemini TTS failed ({str(exc)[:200]}); trying whole-story split")
+        # Fallback: whole-story split by pauses.
         try:
             results = _synth_gemini(texts, workdir, log=log)
             _verify_voice(results, texts, workdir, "gemini", log=log)
