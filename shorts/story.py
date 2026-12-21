@@ -36,6 +36,8 @@ def _response_schema() -> dict:
         "properties": {
             "title": {"type": "string"},
             "premise": {"type": "string"},
+            "twist_type": {"type": "string", "enum": ["sympathetic_ghost", "victim_was_monster", "someone_close", "rule_object", "trapped_narrator"]},
+            "comment_question": {"type": "string"},
             "hero": {
                 "type": "object",
                 "properties": {
@@ -76,46 +78,55 @@ def _response_schema() -> dict:
                 },
             },
         },
-        "required": ["title", "premise", "hero", "villain", "description", "tags", "scenes"],
+        "required": ["title", "premise", "twist_type", "comment_question", "hero", "villain", "description", "tags", "scenes"],
     }
 
 
 def _build_prompt(avoid_titles: list[str], avoid_premises: list[str]) -> str:
     avoid = ""
     if avoid_titles:
-        avoid += "\nAlready used titles (do NOT repeat these stories, settings or twists):\n- " + "\n- ".join(avoid_titles[-60:])
+        avoid += "\nAlready used titles (do NOT repeat these stories, settings, twists, or main objects):\n- " + "\n- ".join(avoid_titles[-60:])
     if avoid_premises:
         avoid += "\nAlready used premises:\n- " + "\n- ".join(avoid_premises[-25:])
-    return f"""You write viral Hindi horror stories for a YouTube Shorts channel that makes flat 2D cartoon animated horror shorts.
-Write ONE brand-new, self-contained horror micro-story for a 45-65 second vertical Short. It must hook EVERY viewer: men, women, college students, kids and full families. Use everyday Indian life so anyone feels "yeh mere saath bhi ho sakta hai".
+    return f"""You write viral Hindi horror stories for a YouTube Shorts channel that makes flat 2D cartoon animated horror shorts (about 45-65 seconds, vertical 9:16).
+Write ONE brand-new, self-contained horror micro-story that makes viewers stop scrolling, feel something, and share it.
+
+Viral format to follow (most important):
+- Dominant lane = "emotional horror" (sympathetic ghost/chudail/dadi with a grievance, usually a family/moral reversal at the end), like the big Hindi animated horror channels.
+- Second lane = pure scare/mystery or horror-comedy. Rotate lanes so you never repeat the same feel two runs in a row.
+- Sub-genre must be FRESH every run. Pick one of: dadi ke gaon ka jadui object, hostel room, school classroom, wedding function, mohalla/neighbour, family home at night, purani haveli, train/bus stop, village well/handpump, old photo/phone selfie, cursed mirror, haunted doll, lift/floor, temple steps, shop at closing time, terrace at midnight.
+- Setting must be everyday and relatable ("yeh mere saath bhi ho sakta hai"). Use at least 3 different settings across the 7 scenes and never the same setting more than 3 times. Never set two consecutive shorts in the same sub-genre.
 
 Hook rules (most important):
 - Scene 1 first sentence MUST be a scroll-stopper of max 10 words: a strange, impossible or dangerous thing happening RIGHT NOW. Start in the middle of the action. No slow setup, no "ek gaon me".
   Good: "रात दो बजे मेरे बिस्तर के नीचे से आवाज़ आई।"  Good: "लिफ्ट का दरवाज़ा खुला, अंदर कोई नहीं था।"
 - Every scene must end with a mini-cliffhanger that pulls the viewer to the next line.
-- The last scene must have a chilling twist that makes people comment and rewatch (something was watching / the ghost was someone close / the warning was ignored).
+- The last scene must have a chilling twist that makes people comment and rewatch.
 - Make the last line of the last scene echo the first line so the Short loops smoothly when it restarts.
+- Twist type must be FRESH: rotate among (a) ghost had a grievance/moral reversal (sympathetic), (b) the victim was the monster / warning came from the ghost, (c) someone close was the ghost, (d) a rule/object was the real threat, (e) the narrator was already dead/trapped. Do not reuse a twist type from the avoided premises.
 
 Story rules:
-- Indian setting anyone knows: family home, hostel, school, bus, train, lift, village, office, wedding, neighbour, old photo, mirror, doll, terrace, haveli, forest road.
-- Real, relatable fear. No gore, no abuse, no sexual content, nothing that breaks YouTube rules.
-- Narration script: EVERY scene narration MUST be in Devanagari script only (देवनागरी), simple spoken Hindi, no English sentences, no words in Roman letters. Example: "रात के ठीक दो बजे थे।"
-- Exactly {SCENE_COUNT} scenes. Each scene narration is 11-16 words (whole story 85-110 words), short and punchy, easy to speak aloud. Count the words before answering; do not make the story shorter than 85 words.
-- title: max 85 characters, Roman Hinglish, big curiosity/hook, no lies. Example: "Lift me akeli ladki ne kya dekha? | Hindi Horror Story".
+- Indian setting anyone knows. Real, relatable fear. No gore, no abuse, no sexual content, nothing that breaks YouTube rules. Do not show children in distress or injury (advertiser policy).
+- Do not claim the animation is real footage. It is a folklore-inspired (काल्पनिक) story.
+- Narration: EVERY scene narration MUST be in Devanagari only, simple spoken Hindi, no English sentences, no Roman letters.
+- Exactly {SCENE_COUNT} scenes. Each scene narration is 11-16 words (whole story 85-110 words), short and punchy, easy to speak aloud. Count words before answering.
+- title: max 70 characters, Hinglish (Roman), big curiosity/hook, front-load the hook in the first 40-50 characters, no lies. End with " | Hindi Horror Story". Example: "Raat 3 Baje Darwaze Par Kaun Tha? | Hindi Horror Story"
 - premise: one short English sentence describing the story and twist.
-- hero: the main character as a flat 2D cartoon. kind: one of man, woman, boy, girl, old_man, old_woman. hair: one of short, long, bun, ponytail, bald, cap. hair_color: black, brown, grey, white. top_color and bottom_color: one of red, maroon, blue, navy, green, olive, yellow, orange, pink, purple, brown, grey, white, cream, black, teal. skin: light, medium, dark.
-- villain: the ghost or creature. kind: one of ghost_woman, ghost_man, ghost_child, shadow, creature, none. hair: short, long, bun, ponytail, bald, cap, messy. hair_color: black, brown, grey, white. eyes: hollow, glowing_red, white. Use "none" only if the story has no visible entity.
-- description: 2-3 lines in Hinglish, plus 3 hashtags (#shorts #horrorstories #hindihorror).
+- twist_type: one of "sympathetic_ghost", "victim_was_monster", "someone_close", "rule_object", "trapped_narrator".
+- comment_question: one short Hinglish/Hindi question that makes viewers argue and comment (e.g. "Kya dadi ko pehle se pata tha?"), to be used as the pinned comment / end line.
+- hero: main character as a flat 2D cartoon. kind: one of man, woman, boy, girl, old_man, old_woman. hair: short, long, bun, ponytail, bald, cap. hair_color: black, brown, grey, white. top_color and bottom_color: red, maroon, blue, navy, green, olive, yellow, orange, pink, purple, brown, grey, white, cream, black, teal. skin: light, medium, dark.
+- villain: ghost or creature. kind: ghost_woman, ghost_man, ghost_child, shadow, creature, none. hair: short, long, bun, ponytail, bald, cap, messy. hair_color: black, brown, grey, white. eyes: hollow, glowing_red, white. Vary the ghost type and look across shorts (not always a white-saree woman). Use "none" only if no visible entity.
+- description: 2-3 lines in Hinglish, include the comment_question, plus 3 hashtags (#shorts #horrorstories #hindihorror).
 - tags: 8-12 lowercase keywords (Hinglish / English).
 - scenes: for each scene give:
   * narration: the Hindi line (Devanagari only).
-  * SHOW IT: the picture must show what the narration says. If the narration mentions any object from the props list (mirror, photo, doll, door, window, clock, bed, cradle, trunk, well, almirah and so on), you MUST put that object in props for that scene. In a mirror scene the mirror is the main shot: the hero's reflection is shown, and at the reveal the ghost's face appears inside the mirror behind the hero.
-  * setting: one of village, road, forest, haveli, room, corridor, terrace (pick what fits the moment; use at least 3 different settings across the story and never the same setting more than 3 times).
+  * SHOW IT: the picture must show what the narration says. If the narration mentions any object from the props list (mirror, photo, doll, door, window, clock, bed, cradle, trunk, well, almirah and so on), you MUST put that object in props for that scene. In a mirror scene the mirror is the main shot.
+  * setting: one of village, road, forest, haveli, room, corridor, terrace.
   * time: one of night, dusk, day, dark.
-  * props: 0-3 items visible in the scene from this list only: lantern, mirror, photo, doll, bed, table, chair, almirah, door, window, well, handpump, tree, swing, bench, trunk, clock, cradle, tv, cycle, scarecrow, grave, cot.
-  * hero: true if the main character is visible in this scene, else false.
-  * villain: true ONLY in the final scene (or final two scenes) so the reveal stays a surprise; false everywhere else.
-- Never use ideas, openings, characters or twists too similar to the avoided lists below. Pick a fresh sub-genre every time (ghost in mirror, cursed doll, doppelganger, haunted bus stop, time loop, whispering forest, old family photo, possessed phone, etc.).
+  * props: 0-3 items from this list only: lantern, mirror, photo, doll, bed, table, chair, almirah, door, window, well, handpump, tree, swing, bench, trunk, clock, cradle, tv, cycle, scarecrow, grave, cot.
+  * hero: true if the main character is visible, else false.
+  * villain: true ONLY in the final scene (or final two scenes) so the reveal stays a surprise.
+- Never use ideas, openings, characters or twists too similar to the avoided lists below. Pick a fresh sub-genre every time.
 {avoid}
 
 Return ONLY valid JSON matching the schema."""
@@ -202,7 +213,7 @@ def _validate(story: dict) -> dict:
     else:
         for s in story["scenes"]:
             s["villain"] = False
-    for key in ("title", "description"):
+    for key in ("title", "description", "twist_type", "comment_question"):
         story[key] = str(story.get(key, "")).strip()
     if not story["title"]:
         raise ValueError("Empty title")

@@ -50,6 +50,8 @@ def record_idea(state: dict, story: dict, video_id: str | None = None) -> None:
         {
             "title": story["title"],
             "premise": story.get("premise", ""),
+            "twist_type": story.get("twist_type", ""),
+            "comment_question": story.get("comment_question", ""),
             "added": now_iso(),
             "video_id": video_id,
         }
