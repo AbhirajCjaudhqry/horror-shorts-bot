@@ -48,14 +48,19 @@ def make_one(index: int, run_state: dict, no_upload: bool) -> dict | None:
     scene_media = []
     for scene_index, scene in enumerate(chosen["scenes"]):
         image_path = workdir / f"scene_{scene_index:02d}.jpg"
-        cartoon.render_scene(scene, image_path, base_seed + scene_index)
-        log(f"[main] scene {scene_index + 1}: {scene['setting']}/{scene['time']} props={scene['props']} hero={scene['hero']} villain={scene['villain']}")
+        cartoon.render_scene(
+            scene, image_path, base_seed + scene_index,
+            hero_sprite=hero_sprite, villain_sprite=villain_sprite,
+        )
+        mirror_shot = scene.get("layout") == "mirror"
+        log(f"[main] scene {scene_index + 1}: {scene['setting']}/{scene['time']} props={scene['props']} hero={scene['hero']} villain={scene['villain']} mirror={mirror_shot}")
         scene_media.append(
             {
                 **voices[scene_index],
                 "image": image_path,
                 "hero": bool(scene.get("hero", True)),
-                "villain": bool(scene.get("villain")) and villain_sprite is not None,
+                "villain": bool(scene.get("villain")) and villain_sprite is not None and not mirror_shot,
+                "layout": scene.get("layout", ""),
             }
         )
 
@@ -70,6 +75,7 @@ def make_one(index: int, run_state: dict, no_upload: bool) -> dict | None:
         out_path,
         hero_sprite=hero_sprite,
         villain_sprite=villain_sprite,
+        hook_text=chosen["title"].split("|")[0].strip().upper(),
         log=log,
     )
     log(f"[main] video ready: {out_path}")

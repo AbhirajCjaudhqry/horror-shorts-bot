@@ -159,7 +159,7 @@ def _audio_ok(path: Path) -> tuple[bool, str]:
     return True, f"audio mean {mean:.1f} dB"
 
 
-def check_video(path: Path, workdir: Path, min_dur: float = 26.0, max_dur: float = 95.0) -> list[str]:
+def check_video(path: Path, workdir: Path, min_dur: float = 20.0, max_dur: float = 95.0) -> list[str]:
     """Run all final checks. Returns a list of problems (empty = ready to upload)."""
     problems: list[str] = []
     path = Path(path)

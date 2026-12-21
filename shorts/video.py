@@ -197,6 +197,7 @@ def _render_scene_video(
     is_last: bool,
     fog_path: Path,
     dust_path: Path,
+    hook_text: str | None = None,
     log=print,
 ) -> Path:
     frames = max(2, int(math.ceil(length * FPS)))
@@ -225,7 +226,7 @@ def _render_scene_video(
         f"[0:v]scale={WIDTH * 3 // 2}:{HEIGHT * 3 // 2}:force_original_aspect_ratio=increase,"
         f"crop={WIDTH * 3 // 2}:{HEIGHT * 3 // 2},"
         f"zoompan=z='{zoom}':x='{zx}':y='{zy}':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS},"
-        f"eq=contrast=1.04:saturation=1.08,format=rgba[bg]"
+        f"eq=contrast=1.08:saturation=1.12:brightness=0.03,format=rgba[bg]"
     )
     cur = "bg"
 
@@ -248,7 +249,7 @@ def _render_scene_video(
     villain_t = scare_t if is_last else TRANSITION + 0.05
 
     if villain_idx is not None:
-        vh = 1220
+        vh = 1440
         fc.append(
             f"[{villain_idx}:v]scale=-1:{vh}:flags=lanczos,format=rgba,"
             f"colorchannelmixer=rr=0.86:gg=0.92:bb=0.94,"
@@ -256,15 +257,19 @@ def _render_scene_video(
         )
         fc.append(
             f"[{cur}][villain]overlay=x='(W-w)/2+26*sin(2*PI*t/4.1)':"
-            f"y='220+18*sin(2*PI*t/3.3)':eval=frame:enable='gte(t,{villain_t:.3f})'[v_villain]"
+            f"y='190+18*sin(2*PI*t/3.3)':eval=frame:enable='gte(t,{villain_t:.3f})'[v_villain]"
         )
         cur = "v_villain"
 
     if hero_idx is not None:
-        heights = [820, 880, 840, 920, 880, 950, 1020]
-        offsets = [70, -70, 45, -55, 60, 0, 0]
-        hh = heights[index % len(heights)]
-        dx = offsets[index % len(offsets)] if not is_last else 0
+        if scene.get("layout") == "mirror":
+            # Stand on the left so the big mirror on the right stays visible.
+            hh, dx = 900, -360
+        else:
+            heights = [820, 880, 840, 920, 880, 950, 1020]
+            offsets = [70, -70, 45, -55, 60, 0, 0]
+            hh = heights[index % len(heights)]
+            dx = offsets[index % len(offsets)] if not is_last else 0
         top = 1600 - hh
         fade_out = ""
         if not is_last:
@@ -279,6 +284,15 @@ def _render_scene_video(
             f":eval=frame[v_hero]"
         )
         cur = "v_hero"
+
+    if index == 0 and hook_text:
+        font = str((FONT_DIR / "Mukta-Bold.ttf").resolve()).replace(":", r"\:")
+        fc.append(
+            f"[{cur}]drawtext=fontfile='{font}':textfile='hook.txt':fontcolor=white:fontsize=78:"
+            f"borderw=9:bordercolor=black:line_spacing=12:x=(w-text_w)/2:y=170:"
+            f"enable='between(t,0.10,3.40)'[v_hook]"
+        )
+        cur = "v_hook"
 
     if is_last:
         ft = scare_t
@@ -319,7 +333,7 @@ def _build_audio(scene_media: list[dict], vdurs: list[float], workdir: Path, tot
         part = workdir / f"voice_{i:02d}.wav"
         vdur = vdurs[i]
         chain = (
-            "aresample=44100,atempo=0.86,highpass=f=65,"
+            "aresample=44100,atempo=1.04,highpass=f=65,"
             "equalizer=f=110:t=q:w=1.0:g=3.5,equalizer=f=3200:t=q:w=1.6:g=2.0,"
             "acompressor=threshold=-20dB:ratio=3:attack=10:release=180:makeup=2,"
             "aecho=0.8:0.68:52|104:0.22|0.10,alimiter=limit=0.95,"
@@ -373,12 +387,31 @@ def _build_audio(scene_media: list[dict], vdurs: list[float], workdir: Path, tot
     return mix_path
 
 
+def _wrap_hook(text: str, width: int = 18, max_lines: int = 2) -> str:
+    words = str(text or "").split()
+    lines: list[str] = []
+    cur = ""
+    for w in words:
+        trial = (cur + " " + w).strip()
+        if cur and len(trial) > width:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = trial
+        if len(lines) >= max_lines:
+            break
+    if cur and len(lines) < max_lines:
+        lines.append(cur)
+    return "\n".join(lines).strip()
+
+
 def render_short(
     scene_media: list[dict],
     workdir: Path,
     out_path: Path,
     hero_sprite: Path | None = None,
     villain_sprite: Path | None = None,
+    hook_text: str | None = None,
     log=print,
 ) -> Path:
     """scene_media: list of {'image','audio','words','duration','text'}."""
@@ -418,6 +451,10 @@ def render_short(
     _make_fog_texture(fog_path)
     _make_particle_texture(dust_path)
 
+    hook = _wrap_hook(hook_text or "")
+    if hook:
+        (workdir / "hook.txt").write_text(hook, encoding="utf-8")
+
     segments: list[Path] = []
     for i, scene in enumerate(scene_media):
         if i < n - 1:
@@ -425,7 +462,8 @@ def render_short(
         else:
             length = total - scene_starts[i] + TRANSITION
         seg = _render_scene_video(
-            i, scene, length, workdir, hero_sprite, villain_sprite, i == n - 1, fog_path, dust_path, log=log
+            i, scene, length, workdir, hero_sprite, villain_sprite, i == n - 1, fog_path, dust_path,
+            hook_text=hook if i == 0 else None, log=log,
         )
         segments.append(seg)
         log(f"[video] scene {i + 1}/{n} animated ({length:.1f}s)")

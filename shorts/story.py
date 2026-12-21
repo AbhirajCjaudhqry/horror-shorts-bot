@@ -94,6 +94,7 @@ Hook rules (most important):
   Good: "रात दो बजे मेरे बिस्तर के नीचे से आवाज़ आई।"  Good: "लिफ्ट का दरवाज़ा खुला, अंदर कोई नहीं था।"
 - Every scene must end with a mini-cliffhanger that pulls the viewer to the next line.
 - The last scene must have a chilling twist that makes people comment and rewatch (something was watching / the ghost was someone close / the warning was ignored).
+- Make the last line of the last scene echo the first line so the Short loops smoothly when it restarts.
 
 Story rules:
 - Indian setting anyone knows: family home, hostel, school, bus, train, lift, village, office, wedding, neighbour, old photo, mirror, doll, terrace, haveli, forest road.
@@ -108,11 +109,12 @@ Story rules:
 - tags: 8-12 lowercase keywords (Hinglish / English).
 - scenes: for each scene give:
   * narration: the Hindi line (Devanagari only).
+  * SHOW IT: the picture must show what the narration says. If the narration mentions any object from the props list (mirror, photo, doll, door, window, clock, bed, cradle, trunk, well, almirah and so on), you MUST put that object in props for that scene. In a mirror scene the mirror is the main shot: the hero's reflection is shown, and at the reveal the ghost's face appears inside the mirror behind the hero.
   * setting: one of village, road, forest, haveli, room, corridor, terrace (pick what fits the moment; use at least 3 different settings across the story and never the same setting more than 3 times).
   * time: one of night, dusk, day, dark.
   * props: 0-3 items visible in the scene from this list only: lantern, mirror, photo, doll, bed, table, chair, almirah, door, window, well, handpump, tree, swing, bench, trunk, clock, cradle, tv, cycle, scarecrow, grave, cot.
   * hero: true if the main character is visible in this scene, else false.
-  * villain: true only in the scenes where the ghost/creature is visible (usually the last 1-2 scenes).
+  * villain: true ONLY in the final scene (or final two scenes) so the reveal stays a surprise; false everywhere else.
 - Never use ideas, openings, characters or twists too similar to the avoided lists below. Pick a fresh sub-genre every time (ghost in mirror, cursed doll, doppelganger, haunted bus stop, time loop, whispering forest, old family photo, possessed phone, etc.).
 {avoid}
 
@@ -162,16 +164,17 @@ def _validate(story: dict) -> dict:
         if time not in cartoon.TIMES:
             time = "night"
         props = []
-        for p in s.get("props") or []:
+        for p in cartoon.props_from_narration(narration) + list(s.get("props") or []):
             name = str(p).strip().lower().replace(" ", "_").replace("-", "_")
             if name in cartoon.PROPS and name not in props:
                 props.append(name)
+        hero_visible = bool(s.get("hero", True)) or "mirror" in props
         s.update(
             {
                 "setting": setting,
                 "time": time,
                 "props": props[:3],
-                "hero": bool(s.get("hero", True)),
+                "hero": hero_visible,
                 "villain": bool(s.get("villain", False)),
             }
         )
@@ -191,10 +194,11 @@ def _validate(story: dict) -> dict:
     story["hero"] = cartoon.sanitize_hero(story.get("hero")) or cartoon.sanitize_hero({})
     story["villain"] = cartoon.sanitize_villain(story.get("villain"))
     if story["villain"] is not None:
-        # The reveal must happen on screen in the last scene.
+        # Keep the ghost hidden until the ending so the twist is not spoiled.
+        for s in story["scenes"][:-2]:
+            s["villain"] = False
         story["scenes"][-1]["villain"] = True
-        if not any(s["villain"] for s in story["scenes"][:-1]):
-            story["scenes"][-1]["hero"] = True
+        story["scenes"][-1]["hero"] = True
     else:
         for s in story["scenes"]:
             s["villain"] = False

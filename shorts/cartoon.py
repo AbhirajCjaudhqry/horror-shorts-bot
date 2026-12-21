@@ -34,6 +34,43 @@ PROPS = (
 WALL_PROPS = {"mirror", "photo", "clock", "lantern", "window", "tv", "door"}
 OUTDOOR_OK = {"tree", "well", "handpump", "swing", "bench", "cycle", "scarecrow", "grave", "lantern", "doll", "cot"}
 
+# Words in the narration that must show up as props in the picture.
+KEYWORD_PROPS = (
+    ("mirror", ("आईन", "आइन", "शीश", "मिरर")),
+    ("photo", ("तस्वीर", "फोटो", "चित्र", "एल्बम", "अलबम")),
+    ("doll", ("गुड़िया", "गुड़िय", "पुतली", "खिलौन")),
+    ("bed", ("बिस्तर", "पलंग")),
+    ("cot", ("चारपाई", "खटिया", "चौकी")),
+    ("almirah", ("अलमारी", "आलमारी")),
+    ("trunk", ("संदूक", "सन्दूक", "बक्सा", "बक्से")),
+    ("cradle", ("पालना", "पालने", "झूला")),
+    ("clock", ("घड़ी", "घड़ियाँ")),
+    ("door", ("दरवाज", "किवाड़", "द्वार")),
+    ("window", ("खिड़की", "खिडकी")),
+    ("well", ("कुआँ", "कुएँ", "कुए", "कुआ")),
+    ("handpump", ("हैंडपंप", "चापाकल", "पंप")),
+    ("tree", ("पेड़", "पेड़ों", "पीपल", "बरगद")),
+    ("swing", ("झूला", "झूले")),
+    ("bench", ("बेंच", "तख्त")),
+    ("tv", ("टीवी", "टेलीविजन")),
+    ("cycle", ("साइकिल", "साइकिलें")),
+    ("scarecrow", ("बिजूका", "बुत")),
+    ("grave", ("कब्र", "कबर", "कब्रों")),
+    ("lantern", ("लालटेन", "दीया", "दिये", "मोमबत्ती")),
+    ("table", ("मेज़", "टेबल")),
+    ("chair", ("कुर्सी")),
+)
+
+
+def props_from_narration(text: str, limit: int = 3) -> list[str]:
+    """Pick props from the narration words so the picture matches the story."""
+    text = str(text or "")
+    found: list[str] = []
+    for name, words in KEYWORD_PROPS:
+        if any(w in text for w in words) and name not in found:
+            found.append(name)
+    return found[:limit]
+
 
 def _c(name, default):
     return COLORS.get(name, default)
@@ -219,22 +256,22 @@ def bg_road(pen, time, seed):
 def bg_forest(pen, time, seed):
     rng = random.Random(seed)
     gy = 1450
-    _outdoor_base(pen, time, rng, gy, (34, 46, 42))
+    _outdoor_base(pen, time, rng, gy, (48, 66, 58))
     for cx in (80, 250, 1000, 860):
         h = rng.randint(820, 1050)
         tw = rng.randint(46, 70)
         pen.poly([(cx - tw, gy + 20), (cx + tw, gy + 20), (cx + tw * 0.7, gy - h), (cx - tw * 0.7, gy - h)],
-                 rng.choice([(58, 44, 38), (48, 40, 40)]), ow=7)
+                 rng.choice([(76, 56, 46), (62, 52, 50)]), ow=7)
     for cx in (170, 470, 640, 930):
         cy = rng.randint(330, 520)
         r = rng.randint(170, 220)
         _blob(pen, [(cx - r * 0.6, cy + 40, r * 0.7), (cx, cy, r), (cx + r * 0.65, cy + 30, r * 0.72),
-                    (cx, cy + 80, r * 0.8)], (32, 58, 50), ow=7)
-    pen.poly([(430, gy + 4), (650, gy + 4), (860, H), (220, H)], (58, 50, 46), ow=6)
+                    (cx, cy + 80, r * 0.8)], (46, 86, 72), ow=7)
+    pen.poly([(430, gy + 4), (650, gy + 4), (860, H), (220, H)], (84, 72, 64), ow=6)
     for _ in range(5):
         x = rng.randint(80, W - 80)
         y = rng.randint(gy + 60, H - 60)
-        pen.ellipse(x - 26, y - 9, x + 26, y + 9, (74, 62, 54), outline=False)
+        pen.ellipse(x - 26, y - 9, x + 26, y + 9, (104, 90, 78), outline=False)
 
 
 def bg_haveli(pen, time, seed):
@@ -602,16 +639,80 @@ def _sanitize_scene(scene):
     if time not in TIMES:
         time = "night"
     props = []
-    for p in scene.get("props") or []:
+    wanted = props_from_narration(scene.get("narration", "")) + list(scene.get("props") or [])
+    for p in wanted:
         name = str(p).strip().lower().replace(" ", "_").replace("-", "_")
         if name in PROP_FUNCS and name not in props:
             props.append(name)
     return setting, time, props[:3]
 
 
-def render_scene(scene: dict, out_path: Path, seed: int) -> Path:
+def _paste_reflection(pen, glass, sprite_path, *, flip=True, opacity=1.0, crop_frac=0.62,
+                      width_frac=0.92, anchor="bottom"):
+    """Paste the top part of a character sprite inside the mirror glass (pen coords)."""
+    if not sprite_path or not Path(sprite_path).exists():
+        return
+    k = pen.k
+    gx0, gy0, gx1, gy1 = [int(round(v * k)) for v in glass]
+    gw, gh = gx1 - gx0, gy1 - gy0
+    if gw < 4 or gh < 4:
+        return
+    spr = Image.open(sprite_path).convert("RGBA")
+    crop = spr.crop((0, 0, spr.width, max(1, int(spr.height * crop_frac))))
+    tw = max(4, int(gw * width_frac))
+    th = max(4, int(tw * crop.height / crop.width))
+    crop = crop.resize((tw, th), Image.LANCZOS)
+    if flip:
+        crop = crop.transpose(Image.FLIP_LEFT_RIGHT)
+    if opacity < 1.0:
+        crop.putalpha(crop.getchannel("A").point(lambda a: int(a * opacity)))
+    layer = Image.new("RGBA", (gw, gh), (0, 0, 0, 0))
+    if th > gh:
+        crop = crop.crop((0, th - gh, tw, th))
+        th = gh
+    x = (gw - tw) // 2
+    top_pad = int(gh * 0.06)
+    if anchor == "top":
+        y = top_pad
+    else:
+        y = gh - th
+    layer.alpha_composite(crop, (x, y))
+    mask = Image.new("L", (gw, gh), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, gw - 1, gh - 1), radius=int(22 * k), fill=255)
+    layer.putalpha(Image.composite(layer.getchannel("A"), Image.new("L", (gw, gh), 0), mask))
+    pen.img.paste(layer, (gx0, gy0), layer)
+
+
+def _draw_big_mirror(pen, cx, by, s, hero_sprite, villain_sprite, rng, cracked=False):
+    """Large wall mirror that really shows a reflection (hero, and the ghost behind)."""
+    w, h = 140 * s, 270 * s
+    pen.rrect(cx - w / 2, by - h, cx + w / 2, by, r=26 * s, fill=(96, 62, 38), ow=8)
+    gx0, gy0, gx1, gy1 = cx - w / 2 + 16 * s, by - h + 18 * s, cx + w / 2 - 16 * s, by - 18 * s
+    pen.rrect(gx0, gy0, gx1, gy1, r=18 * s, fill=(42, 60, 74), ow=6)
+    glass = (gx0, gy0, gx1, gy1)
+    if villain_sprite:
+        _paste_reflection(pen, glass, villain_sprite, flip=False, opacity=0.92,
+                          crop_frac=0.40, width_frac=0.80, anchor="top")
+    if hero_sprite:
+        _paste_reflection(pen, glass, hero_sprite, flip=True, opacity=1.0,
+                          crop_frac=0.62, width_frac=0.92, anchor="bottom")
+    else:
+        pen.ellipse(gx0 + 60 * s, gy0 + 110 * s, gx1 - 60 * s, gy0 + 190 * s, (30, 42, 56), outline=False)
+    if cracked:
+        mx, my = (gx0 + gx1) / 2 + 12 * s, gy0 + 150 * s
+        for dx, dy in ((-70, -110), (80, -70), (-46, 130), (64, 150), (20, -150)):
+            pen.line([(mx, my), (mx + dx * s, my + dy * s)], fill=(208, 224, 234), width=5)
+    # glass shine + frame edge on top of the reflection
+    pen.line([(gx0 + 18 * s, gy0 + 62 * s), (gx0 + 66 * s, gy0 + 16 * s)], fill=(210, 226, 236), width=8)
+    pen.line([(gx0 + 18 * s, gy0 + 106 * s), (gx0 + 44 * s, gy0 + 76 * s)], fill=(210, 226, 236), width=6)
+    pen.rrect(gx0, gy0, gx1, gy1, r=18 * s, fill=None, ow=6)
+
+
+def render_scene(scene: dict, out_path: Path, seed: int, hero_sprite=None, villain_sprite=None) -> Path:
     """Draw one flat 2D cartoon background for a story scene."""
     setting, time, props = _sanitize_scene(scene)
+    if "mirror" in props and setting not in ("room", "corridor"):
+        setting = "room"
     rng = random.Random(seed)
     img = Image.new("RGB", (W * 2, H * 2), BLACK)
     pen = Pen(img, k=2.0)
@@ -620,6 +721,17 @@ def render_scene(scene: dict, out_path: Path, seed: int) -> Path:
     wall_slots = [(190, 1020), (880, 1020)] if indoor else []
     ground_slots = [(210, 1660), (870, 1670), (540, 1700)] if indoor else [(190, 1620), (890, 1630), (420, 1600)]
     wi = gi = 0
+    mirror_focus = "mirror" in props and indoor
+    if mirror_focus:
+        # The mirror is the hero of this shot: big, centered, with a real reflection.
+        _draw_big_mirror(pen, 540, 1345, 2.5, hero_sprite, villain_sprite, rng,
+                         cracked=bool(scene.get("villain")))
+        scene["layout"] = "mirror"
+        scene["hero"] = True
+        if not scene.get("villain"):
+            # keep the ghost overlay out of mirror shots unless the reveal is here
+            pass
+        props = [p for p in props if p != "mirror"]
     for name in props:
         fn = PROP_FUNCS[name]
         if name in WALL_PROPS:
@@ -644,14 +756,13 @@ def render_scene(scene: dict, out_path: Path, seed: int) -> Path:
                     continue
                 cx, by = ground_slots[gi % len(ground_slots)]
                 gi += 1
-                fn(pen, cx, by, 0.82, rng)
+                fn(pen, cx, by, 0.90, rng)
             else:
                 if name not in OUTDOOR_OK:
                     continue
                 cx, by = ground_slots[gi % len(ground_slots)]
                 gi += 1
-                fn(pen, cx, by, 0.82, rng)
-    # soft dark vignette for mood (kept light so colors stay flat)
+                fn(pen, cx, by, 0.90, rng)
     out = img.resize((W, H), Image.LANCZOS)
     out.save(out_path, "JPEG", quality=93)
     return out_path
@@ -712,7 +823,7 @@ def _draw_person(pen, spec, expr="neutral"):
     hair = spec.get("hair", "short")
     hair_c = HAIRS.get(spec.get("hair_color"), HAIRS["black"])
     if ghost:
-        skin, top, bot = (198, 214, 222), (206, 216, 224), (182, 196, 208)
+        skin, top, bot = (170, 188, 200), (144, 162, 178), (112, 130, 150)
     elif shadow:
         skin = top = bot = (32, 30, 38)
     else:
@@ -729,7 +840,7 @@ def _draw_person(pen, spec, expr="neutral"):
     torso_h = hh * (0.32 if child else 0.36)
     hip_y = shoulder_y + torso_h
     torso_w = hh * (0.235 if child else (0.30 if kind in ("man", "old_man", "ghost_man") else 0.27))
-    arm_w = hh * 0.064
+    arm_w = hh * (0.050 if ghost else 0.064)
     shoe = (36, 32, 38)
 
     # Hair behind the body.
@@ -835,10 +946,13 @@ def _draw_person(pen, spec, expr="neutral"):
     for side in (-1, 1):
         ex = cx + side * eye_dx
         if ghost or shadow:
-            pen.ellipse(ex - eye_r * 1.2, eye_y - eye_r * 1.35, ex + eye_r * 1.2, eye_y + eye_r * 1.35,
-                        (10, 8, 12), outline=False)
-            glow = (255, 70, 60) if spec.get("eyes") == "glowing_red" else (234, 240, 240)
-            pr = eye_r * 0.34
+            rx, ry = (eye_r * 1.55, eye_r * 1.75) if ghost else (eye_r * 1.2, eye_r * 1.35)
+            pen.ellipse(ex - rx, eye_y - ry, ex + rx, eye_y + ry, (10, 8, 12), outline=False)
+            if ghost:
+                # dark tear / drip under each hollow eye
+                pen.line([(ex, eye_y + ry * 0.4), (ex + 2, eye_y + ry * 1.5)], width=5)
+            glow = (255, 60, 48) if spec.get("eyes") == "glowing_red" else (236, 242, 242)
+            pr = eye_r * 0.28
             pen.ellipse(ex - pr, eye_y - pr, ex + pr, eye_y + pr, glow, outline=False)
             continue
         pen.ellipse(ex - eye_r, eye_y - eye_r, ex + eye_r, eye_y + eye_r, (248, 248, 244), ow=4)
@@ -861,8 +975,15 @@ def _draw_person(pen, spec, expr="neutral"):
             pen.ellipse(cx - 5, eye_y - eye_r * 1.9, cx + 5, eye_y - eye_r * 1.9 + 10, (196, 44, 44), outline=False)
     else:
         mouth_y = top_y + head_h * 0.80
-        pen.ellipse(cx - head_w * 0.13, mouth_y - head_w * 0.08, cx + head_w * 0.13,
-                    mouth_y + head_w * 0.17, (14, 10, 14), ow=5)
+        pen.ellipse(cx - head_w * 0.17, mouth_y - head_w * 0.10, cx + head_w * 0.17,
+                    mouth_y + head_w * 0.22, (12, 8, 12), ow=5)
+        if ghost:
+            # jagged pale teeth along the top of the open mouth
+            for tx in (-0.11, -0.055, 0.0, 0.055, 0.11):
+                bx = cx + head_w * tx
+                pen.poly([(bx - head_w * 0.022, mouth_y - head_w * 0.09),
+                          (bx + head_w * 0.022, mouth_y - head_w * 0.09),
+                          (bx, mouth_y + head_w * 0.02)], (220, 226, 214), ow=3)
 
 
 def _render_sprite(spec, out_path, expr="neutral", scale=2):
