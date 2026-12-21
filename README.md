@@ -12,6 +12,16 @@ Pipeline:
 6. **State** — `state/state.json` purani titles yaad rakhta hai (no repeat)
 7. **Schedule** — GitHub Actions roz 08:00 IST par chalata hai
 
+## Cinematic 2D film pipeline (manual / Freebuff shorts)
+
+Roz wale bot se alag, bade quality wale 13-shot 2D animated shorts is method se bante hain:
+
+- **`PLAYBOOK.md`** — poora saved method: locked story + design bible, 13-shot beat sheet, per-line Gemini voice + STT check, timeline, code-drawn art, synced SFX/music, ASS captions, render, QC aur upload.
+- **Code**: `shorts/wardrobe_art.py`, `shorts/wardrobe_scenes.py`, `tools/wardrobe_voice.py`, `tools/wardrobe_produce.py`
+- **Pehli film**: *Raat ke 3 baje almari se kaun bula raha tha?* — `output/wardrobe_final/FINAL.mp4` — https://youtube.com/shorts/H0VAadtfF_0
+
+Naya short banane ke liye `PLAYBOOK.md` follow karo aur in modules ko naye naam se copy karke nayi story/art/scenes banao.
+
 ## Required GitHub secrets
 
 Repo → Settings → Secrets and variables → Actions → **New repository secret**:

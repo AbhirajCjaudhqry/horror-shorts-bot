@@ -1,0 +1,234 @@
+# Production Playbook — Cinematic 2D Animated Hindi Horror Short
+
+This is the saved method used for the film **"रात के 3 बजे अलमारी से कौन बुला रहा था?"**
+(YouTube: https://youtube.com/shorts/H0VAadtfF_0). Use the same method for every new short
+unless the user asks for something different.
+
+The daily GitHub Actions bot (`python -m shorts.main`) still makes the fast 7-scene
+version. This playbook is the higher-quality, hand-built "film" pipeline for the
+shorts made with Freebuff.
+
+---
+
+## 1. Locked rules (do not skip)
+
+1. **One locked story before drawing.** Fix story, cast, room layout, props and the
+   13-shot beat list first. Every shot must show what its narration line says.
+2. **Animate actions fully**: start state -> movement -> finish state. No slideshow
+   stills, no teleporting or disappearing props, no hard cuts inside an action.
+3. **Consistent design bible**: same characters (face, hair, clothes, colours), same
+   ghost design, same room layout (window / clock / bed / wardrobe positions), same
+   wardrobe hinge side. Ghost stays a surprise until her reveal.
+4. **No AI image or video models for art.** All art is flat 2D cut-out cartoon drawn
+   in code with Pillow. No photoreal claims.
+5. **Voice is the master timeline.** Synthesize one Gemini TTS voice *per line*
+   (Charon by default), verify every line with Gemini STT, apply `atempo` (1.16 for a
+   tight Short), then lock shot durations to the processed voice + pauses.
+6. **Captions = exact spoken words.** Max 2 lines per card, 3-7 words per card where
+   possible, no single-word cards, never overlapping, never longer than the audio,
+   big white bold text + dark outline, key words highlighted in gold, mobile-safe
+   margins (about 15% from the bottom, 6% from the sides). Burn Devanagari through
+   ffmpeg `ass` (libass) because Pillow here has no `raqm` shaping.
+7. **Sound**: SFX synced to the computed action events (knocks, creak while the door
+   moves, steps, cloth, handle, booms, glass crack, pounds, slam), background music
+   under the voice, no clipping, about -14 to -16 LUFS.
+8. **Export**: `FINAL.mp4`, 1080x1920, 30 fps, H.264 High yuv420p CRF 18, AAC 192k
+   44.1 kHz stereo, `+faststart`, no watermark, no black bars. Duration is driven by
+   the voiceover (about 45-60 s).
+9. **Honesty**: report only what was measured or viewed. Say clearly that the film
+   was checked on sampled frames, not by watching/listening end to end.
+10. **Upload only when the user asks.** Manual upload script is in section 8.
+
+---
+
+## 2. Files in this repo
+
+| File | Role |
+| --- | --- |
+| `shorts/wardrobe_art.py` | Art engine: locked bedroom world, Rohan sprites (front, side, walk A/B, back, sit, lying + expressions), ghost (hollow/smile), wardrobe body + hinged left door, bundle, red cloth, old mirror (dull, reflection, trapped, back, ghost/hero reflections, cracks), fog/dust/vignette/flashlight/flash/fade overlays. `RENDER_SCALE = 2/3` renders internally at 720x1280. |
+| `shorts/wardrobe_scenes.py` | 13 animated shots. `events(no, ctx)` returns action times (shared with SFX); `render_frame(no, t, ctx)` draws one frame. |
+| `tools/wardrobe_voice.py` | Generates the 14 Hindi lines with Gemini TTS (Charon) into `tmp/wardrobe_voice/` and verifies each line with Gemini STT. Writes `voice.json`. |
+| `tools/wardrobe_produce.py` | Full producer: voice processing -> timeline -> ASS captions/hook/title -> procedural SFX + music + loudness mix -> per-shot segment render -> concat + mux + Lanczos upscale + ASS burn-in -> QC frames. |
+| `tools/test_wardrobe_art.py` | Asset test sheet (dev only, not in the final pipeline). |
+| `state/state.json` | Story + upload memory. Add every uploaded short here. |
+
+For a **new short**, copy these modules to new names (for example
+`shorts/lift_art.py`, `shorts/lift_scenes.py`, `tools/lift_produce.py`,
+`tools/lift_voice.py`) and change: story + 14 lines, design bible + world layout,
+sprite parts, 13 shot functions, events, music/SFX signature, captions.
+Do not try to reuse the wardrobe room for a different story.
+
+---
+
+## 3. The 13-shot beat sheet (proven structure)
+
+1. Midnight hook: room, clock at 3:00, hero asleep, first knock; hook banner.
+2. Reaction: hero wakes with a jolt, sits up, looks around.
+3. Second sound from the almirah, hero freezes, throws off the blanket, feet on floor.
+4. Hero walks to the almirah (walk cycle, steps visible).
+5. Close-up: hand reaches and grips the cold handle.
+6. The almirah door physically swings open (hinged, hand follows the handle).
+7. Inside the shelf: red-cloth bundle is seen; hero peeks in.
+8. Hand reaches in, grips the bundle, pulls it out of the almirah.
+9. Bundle is held; red cloth is unwrapped and falls; an old bronze mirror is revealed.
+10. Mirror POV: reflection shows hero, then the ghost woman in a white saree appears
+    behind his reflected self.
+11. Hero turns around holding the mirror: nobody is behind him; he turns back.
+12. The mirror again: she is still there, closer; the glass cracks and her hand
+    reaches out of the glass.
+13. Twist + loop: the mirror pulls Rohan inside (trapped in the glass); the ghost
+    steps out wrapped in the red cloth, wraps the mirror, puts it back on the shelf,
+    closes the door; clock is 3:00 again, knocks start, ghost turns to camera.
+    End title + fade.
+
+Narration closes with the same words as the opening so the Short loops smoothly.
+
+---
+
+## 4. Step-by-step commands
+
+Run everything from the project root with the venv Python (`.venv/bin/python`).
+ffmpeg comes from `imageio_ffmpeg.get_ffmpeg_exe()`.
+
+### 4.1 Story + script (Phase 1-2)
+Write 14 short Devanagari lines (6-12 words each, first line a scroll-stopper, last
+line echoes the first) and a 13-shot beat list where each line maps to one on-screen
+action. Save them in the voice script or producer as the `LINES` table.
+
+### 4.2 Voice (Phase 3)
+```bash
+.venv/bin/python tools/wardrobe_voice.py
+```
+- One Gemini TTS call per line, voice `Charon`, model from
+  `GEMINI_TTS_MODEL` (default `gemini-3.8-flash-tts`). Do not synthesize all lines
+  in one request (pause splitting mixes lines).
+- Check every line with Gemini STT against the script text; all must pass.
+
+### 4.3 Timeline (Phase 4)
+`tools/wardrobe_produce.py` -> `build_timeline()`:
+- Process voice: high-pass, presence EQ, compressor, light room echo, limiter,
+  `atempo 1.16`.
+- Each shot duration = VOICE_LEAD 0.18 s + line length + pause (dump/action beats).
+- Shot 13 has line 13 at +0.30 s and line 14 later, with computed beats `cutA`,
+  `cutB`, wrap, place, close, knocks, head turn.
+- Timings are stored in `ctxs[i]`; `events(no, ctx)` exposes them to the SFX builder so
+  sound and picture always share one clock.
+- Word timings inside a line: `tts.estimate_words()` (weighted estimate; API gives no
+  word timestamps).
+
+### 4.4 Art + scenes (Phase 5-7)
+- `shorts/wardrobe_art.py`: world coordinates in 1080x1920 logical space, cached
+  resize/paste helpers, layered sprites drawn with Pillow primitives. Check the
+  design bible: colours, face, hair, clothes, ghost, mirror, wardrobe.
+- `shorts/wardrobe_scenes.py`: one `shot_XX(ctx, t, ...)` per shot. Use `prog()`,
+  `lerp()`, `ease` helpers. Actions need anticipation -> movement -> settle.
+  Side views: hide the static arm and overlay the animated arm (`extra="no_r"`).
+- Dev stills to review art:
+```bash
+.venv/bin/python tools/wardrobe_produce.py --stills
+```
+Then view `tmp/wardrobe_final/stills_1.jpg` .. `stills_3.jpg` and fix art bugs.
+
+### 4.5 Render, sound, captions, mux, QC (Phase 8-12)
+The harness runs commands synchronously (5-minute limit), so render in 3 batches:
+```bash
+.venv/bin/python tools/wardrobe_produce.py --render --only "1,2,3,4,5,6,7" --force
+.venv/bin/python tools/wardrobe_produce.py --render --only "8,9,10,11,12"
+.venv/bin/python tools/wardrobe_produce.py --render --only "13" --mux --qc
+```
+- `--force` reprocesses voice + rebuilds the audio mix + renders the listed shots.
+- `--mux` concatenates the 13 segments, upscales 720x1280 -> 1080x1920 (Lanczos),
+  adds `eq=contrast=1.05:saturation=1.07`, burns `tmp/wardrobe_final/captions.ass`
+  with `fontsdir=assets/fonts`, limits to the timeline length, writes
+  `output/wardrobe_final/FINAL.mp4` (H.264 CRF 18 yuv420p + AAC 192k, +faststart).
+- `--qc` runs `qa.check_video` and writes `tmp/wardrobe_final/qc_sheet.jpg`
+  (3 frames per shot, 37 frames) plus full-res frames to check.
+
+Single shot re-render after a fix (example shot 12):
+```bash
+.venv/bin/python tools/wardrobe_produce.py --render --only "12" --force --mux --qc
+```
+
+---
+
+## 5. Sound design recipe (in `tools/wardrobe_produce.py`)
+- `build_audio()` places SFX at `events()` times: knocks (3 low thuds), bed/blanket
+  rustle, footsteps per step, handle grip, door creak sliding while the door opens,
+  shelf touch, cloth unwrap, mirror clink, glass crack, hand-out whoosh, trap boom,
+  cloth wrap, shelf put-down, door slam, final knocks, ghost head-turn stinger.
+- `sfx.make_music(duration, climax_at)` builds a dark ambient bed (low drone + sparse
+  piano/bell notes); it swells at shot 13 (`climax_at = shot 13 start`).
+- Mix: voice at full, music and SFX under it; two-pass `loudnorm` (about -15 LUFS,
+  true peak -1.5 dB) -> `tmp/wardrobe_final/mix.wav`.
+- Verify with `volumedetect`: mean about -15 to -16 dB, max <= -0.8 dB (no clipping).
+
+---
+
+## 6. Captions, hook, end title (ASS)
+In `build_ass()`:
+- Style `Caption`: Mukta Bold, 86, white, black outline 8, shadow 3, Alignment 2,
+  MarginV 360, MarginL/R 60 (PlayRes 1080x1920).
+- Chunker: max 5 words / 24 chars per chunk, merge trailing one-word cards
+  (previous card <= 5 words and merged <= 6 words / 30 chars), clamp each card end
+  to next start - 0.04 s. No overlaps, no gaps longer than necessary.
+- Highlight keywords with `{\c&H5AD7FF&}...{\c&HFFFFFF&}` (gold in BGR), e.g. numbers,
+  almirah, red cloth, mirror, ghost words.
+- `Hook` style: top-center banner at 0.12-3.05 s, e.g. "रात के ठीक 3 बजे..." with the
+  number in gold.
+- `Title` style: `{\an5\pos(540,820)}` from 57.42 s to the end fade.
+
+---
+
+## 7. QC checklist before delivery
+- `qa.probe_video`: duration ~59 s, 1080x1920, 30 fps, audio + video present.
+- `qa.check_video(..., min_duration=45, max_duration=60)`: zero problems.
+- Frame count from ffmpeg decode progress equals duration x 30 (1770).
+- faststart: `moov` atom before `mdat`.
+- `volumedetect`: no clipping; mean about -15 to -16 dB.
+- View the QC contact sheet and full-res frames for: hook, a subtitle card, the title,
+  mirror-ghost shot, twist shot, last frame. Check Devanagari shaping, caption
+  position, highlights, no text over faces/key props, same room/cast/ghost.
+- Caption sanity: list cards from the ASS, confirm no single-word cards and that the
+  total matches the spoken lines.
+- Report: file link, duration, resolution, fps, codecs, size, Hindi title, caption,
+  5 hashtags, what was checked, and honest limitations. Do not claim to have
+  listened/watched the whole film.
+
+---
+
+## 8. Publish (only when the user asks)
+Credentials live in `secrets/client_secret.json` + `secrets/refresh_token.txt`
+(never commit them; they are in `.gitignore`). Upload with `shorts.upload.upload_video`
+(same as the bot):
+
+```bash
+.venv/bin/python - <<'EOF'
+import json, os, sys
+from pathlib import Path
+sys.path.insert(0, ".")
+cs = json.loads(Path("secrets/client_secret.json").read_text())["installed"]
+os.environ["YOUTUBE_CLIENT_ID"] = cs["client_id"]
+os.environ["YOUTUBE_CLIENT_SECRET"] = cs["client_secret"]
+os.environ["YOUTUBE_REFRESH_TOKEN"] = Path("secrets/refresh_token.txt").read_text().strip()
+os.environ["YOUTUBE_PRIVACY"] = "public"
+from shorts import upload, state
+title = "<Hinglish hook question>? | Hindi Horror Story"
+desc = "<Hinglish 2-line caption>\n\n#HindiHorror #HorrorStory #AnimatedShort #HindiKahani #3AMHorror\n#shorts #horrorstories #hindihorror"
+vid = upload.upload_video(Path("FINAL.mp4"), title=title, description=desc, tags=["hindi horror", "horror story", "animated short"], privacy="public")
+st = state.load_state()
+st["ideas"].append({"title": title, "premise": "<one-line premise>", "added": state.now_iso(), "video_id": vid})
+st["uploads"].append({"title": title, "video_id": vid, "url": f"https://youtube.com/shorts/{vid}", "uploaded": state.now_iso()})
+state.save_state(st)
+print("https://youtube.com/shorts/" + vid)
+EOF
+```
+The refresh token has upload-only scope, so `videos.list` status checks return 403;
+do not treat that as a failed upload.
+Afterwards commit `state/state.json` and push so the bot remembers the title.
+
+---
+
+## 9. Delivered films
+| Film | File | YouTube | Notes |
+| --- | --- | --- | --- |
+| रात के 3 बजे अलमारी से कौन बुला रहा था? | `output/wardrobe_final/FINAL.mp4` (copy `FINAL.mp4`) | https://youtube.com/shorts/H0VAadtfF_0 | 59.00 s, 1080x1920, 30 fps, H.264/AAC, 20.27 MB, public upload 2026-12-21 |

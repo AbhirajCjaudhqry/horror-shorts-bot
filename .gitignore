@@ -7,3 +7,5 @@ secrets/
 client_secret*.json
 refresh_token*.txt
 .oauth_state.json
+
+/FINAL.mp4
