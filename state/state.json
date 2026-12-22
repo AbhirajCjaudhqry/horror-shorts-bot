@@ -59,6 +59,13 @@
       "comment_question": "Kya TV sach me apne aap on ho sakta hai?",
       "added": "2026-12-21T13:09:59Z",
       "video_id": "v1Ehhe2IVbU"
+    },
+    {
+      "title": "Bistar ke neeche kya tha?",
+      "premise": "Rohan hears his dead little sister Chizu giggling under the bed; she hides him from the black woman who took her a year ago and gives herself up to save him.",
+      "twist_type": "sympathetic_ghost",
+      "added": "2026-12-22T05:42:27Z",
+      "video_id": "omB52l4kLVU"
     }
   ],
   "uploads": [
@@ -115,6 +122,12 @@
       "video_id": "v1Ehhe2IVbU",
       "url": "https://youtube.com/shorts/v1Ehhe2IVbU",
       "uploaded": "2026-12-21T13:09:59Z"
+    },
+    {
+      "title": "Bistar ke neeche kya tha?",
+      "video_id": "omB52l4kLVU",
+      "url": "https://youtube.com/shorts/omB52l4kLVU",
+      "uploaded": "2026-12-22T05:42:27Z"
     }
   ]
 }

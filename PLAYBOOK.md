@@ -233,3 +233,4 @@ Afterwards commit `state/state.json` and push so the bot remembers the title.
 | --- | --- | --- | --- |
 | रात के 3 बजे अलमारी से कौन बुला रहा था? | `output/wardrobe_final/FINAL.mp4` (copy `FINAL.mp4`) | https://youtube.com/shorts/H0VAadtfF_0 | 59.00 s, 1080x1920, 30 fps, H.264/AAC, 20.27 MB, public upload 2026-12-21 |
 | रात के 3 बजे टीवी अपने आप क्यों चला? | `output/tv_final/FINAL.mp4` | https://youtube.com/shorts/v1Ehhe2IVbU | 56.78 s, 1080x1920, 30 fps, H.264/AAC, 41.85 MB, 12 scenes + 3-beat ending, public upload 2026-12-21. Code: `shorts/tv_art.py`, `shorts/tv_scenes.py`, `tools/tv_voice.py`, `tools/tv_produce.py` |
+| बिस्तर के नीचे क्या था? | `output/bed_final/FINAL.mp4` | https://youtube.com/shorts/omB52l4kLVU | 57.9 s, 1080x1920, 30 fps, H.264/AAC, 21.8 MB, public upload 2026-12-22. Code: `shorts/bed_art.py`, `shorts/bed_scenes.py`, `tools/bed_voice.py`, `tools/bed_produce.py` |
