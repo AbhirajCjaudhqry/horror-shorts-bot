@@ -266,3 +266,10 @@ Weak points seen in "दादी का गलत पता" (fix these in ever
 13. One processing per speaker: narrator light EQ/compressor; indoor dialogue dry; Tauji/ghost at the gate = echo + low-pass; Dadi whisper = close, high-pass, no echo. Duck the music under dialogue.
 14. Add breath, sigh or gasp where the art shows it. Keep the first word within 0.5 s.
 15. Test the audio alone, without video. Check: no flat 5 s stretch, the twist line is the slowest and clearest, and the turn between speakers is easy to hear.
+
+### Every film from now on (user feedback, 23 Dec 2026)
+16. Whisper, ghost, old man, child, crowd = different voice each. Do not use the narrator voice for any whisper or side character. Give each role its own Gemini voice and tone. A whisper is a separate take in a lower, breathy voice. The narrator never whispers.
+17. Voice is the loudest layer. Keep the voice peak near full scale, and keep the voice at least 6 dB above the music bed. `loudnorm` alone evens the loudness; check the voice-to-music gap, not only the final LUFS.
+18. Lower the background. Use `MUSIC_GAIN` 0.40-0.45 (not 0.60-0.70) and `SFX_GAIN` 0.65-0.72 (not 0.86). Duck the music about 6 dB under dialogue. The scare SFX (boom, knock, gate) stay loud; the constant bed and ambient whispers go down.
+19. Narration `atempo` 1.10-1.18. Do not use 1.30 for the whole film (Dadi film did this; it makes the voice thin and flat).
+20. Quick mix check: listen on phone speaker at half volume. Every word must be clear without effort, and the music must sit behind the voice. If you must raise the volume to hear a line, the voice is too soft.
