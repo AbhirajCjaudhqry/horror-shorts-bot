@@ -91,7 +91,13 @@
       "title": "Theater me sabne mudkar mujhe dekha",
       "premise": "Village cinema hall Basant Talkies me Ravi aur Tina 'Kanchana 2' dekhne jaate hain. Screen par heroine ka chehra Ravi ki taraf ghoomta hai aur poora hall bhi mudkar use dekhne lagta hai. Maa ka phone warning deta hai: kisi ki aankhon me mat dekhna. Twist: Ravi ne pehle hi red-frock ladki ki aankhon me dekh liya tha. Part 1 of 3.",
       "added": "2026-12-23T18:59:25Z",
-      "video_id": "hlAKclPyc4g"
+      "video_id": "5fWEJizrUgY"
+    },
+    {
+      "title": "Theater me sabne mudkar mujhe dekha",
+      "premise": "Re-upload with original code-synthesized horror cabaret bed (no copyrighted song); T-Series Content ID claim on the first upload blocked it globally.",
+      "added": "2026-12-23T19:22:33Z",
+      "video_id": "5fWEJizrUgY"
     }
   ],
   "uploads": [
@@ -177,7 +183,15 @@
       "title": "Theater me sabne mudkar mujhe dekha",
       "video_id": "hlAKclPyc4g",
       "url": "https://youtube.com/shorts/hlAKclPyc4g",
-      "uploaded": "2026-12-23T18:59:25Z"
+      "uploaded": "2026-12-23T18:59:25Z",
+      "status": "blocked_globally_content_id_T-Series",
+      "replaced_by": "5fWEJizrUgY"
+    },
+    {
+      "title": "Theater me sabne mudkar mujhe dekha",
+      "video_id": "5fWEJizrUgY",
+      "url": "https://youtube.com/shorts/5fWEJizrUgY",
+      "uploaded": "2026-12-23T19:22:33Z"
     }
   ]
 }

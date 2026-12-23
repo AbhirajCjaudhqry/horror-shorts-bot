@@ -25,7 +25,7 @@ from shorts import qa, tts  # noqa: E402
 from shorts import theater_art as A  # noqa: E402
 from shorts import theater_scenes as S  # noqa: E402
 from shorts.settings import FONT_DIR, FPS, HEIGHT, WIDTH  # noqa: E402
-from tools import song_bed  # noqa: E402
+from tools import horror_bed  # noqa: E402
 
 VOICE_META = ROOT / "tmp" / "theater_voice" / "voice.json"
 WORK = ROOT / "tmp" / "theater_final"
@@ -678,9 +678,10 @@ def build_audio(tl: dict, force: bool = False) -> Path:
     add(_boom(rng, 1.6, 1.0), st + black_at, 0.92, 0.0)
     add(_whoosh(rng, 0.4, 0.8), st + black_at - 0.08, 0.5, 0.0)
 
-    # ---------------- Music bed: the user's song, low, best part ----------------
+    # ---------------- Music bed: original code-synthesized horror cabaret bed ----------------
+    # (no copyrighted song: the T-Series track caused a global Content ID block)
     music_path = WORK / "music.wav"
-    song_bed.make_bed(total, music_path)
+    horror_bed.make_bed(total, music_path)
     with wave.open(str(music_path), "rb") as r:
         mdata = np.frombuffer(r.readframes(r.getnframes()), dtype=np.int16).astype(np.float64) / 32768.0
         mch = r.getnchannels()
