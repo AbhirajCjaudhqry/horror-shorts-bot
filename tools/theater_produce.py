@@ -841,7 +841,8 @@ def concat_and_mux(tl: dict) -> Path:
     vf = (f"scale={WIDTH}:{HEIGHT}:flags=lanczos,eq=contrast=1.05:saturation=1.07,"
           f"ass={str(ass).replace(':', r'\:')}:fontsdir='{fonts_arg}'")
     run_ff(["-i", str(combined), "-i", str(mix), "-vf", vf, "-map", "0:v", "-map", "1:a",
-            "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(FPS),
+            "-c:v", "libx264", "-preset", "medium", "-crf", "25", "-maxrate", "4M", "-bufsize", "8M",
+            "-pix_fmt", "yuv420p", "-r", str(FPS),
             "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-movflags", "+faststart",
             "-t", f"{tl['total']:.3f}", str(OUT_PATH)], timeout=1200)
     print(f"[mux] final: {OUT_PATH}")
