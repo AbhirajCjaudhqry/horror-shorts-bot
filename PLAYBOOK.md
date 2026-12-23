@@ -237,6 +237,8 @@ Afterwards commit `state/state.json` and push so the bot remembers the title.
 | आख़िरी ट्रेन के बाद की चाय (title: "Aakhri train ke baad ki chai") | `output/chai_final/FINAL.mp4` | https://youtube.com/shorts/tv6O3C0p3nU | 56.18 s, 1080x1920, 30 fps, H.264/AAC, 28.1 MB, public upload 2026-12-22. New world (Kamalpur station + chai tapri + home room) and new cast (Munna, Papa, woman in white saree); emotional-horror twist. Code: `shorts/chai_art.py`, `shorts/chai_scenes.py`, `tools/chai_voice.py`, `tools/chai_produce.py` |
 | दादी का गलत पता (title: "Dadi ne har laash ko galat pata bataya") | `output/dadi_final/FINAL.mp4` | https://youtube.com/shorts/KQ3ZoxYEHT4 | 58.83 s, 1080x1920, 30 fps, H.264/AAC, 24.4 MB, public upload 2026-12-22. User's story: Dadi whispers a wrong address into every corpse's ear; grandson whispers the right one into Tauji's ear; the dead of 55 years come back; her own body is under the neem tree behind the Yamuna; evil smile ending. Code: `shorts/dadi_art.py`, `shorts/dadi_scenes.py`, `tools/dadi_voice.py`, `tools/dadi_produce.py` |
 
+| बसंत टॉकीज़ — भाग 1 (title: "Theater me sabne mudkar mujhe dekha") | `output/theater_final/FINAL.mp4` (+ `thumb.jpg`) | not uploaded yet | 64.27 s, 1080x1920, 30 fps, H.264/AAC, 17.45 MB, built 2026-12-23. User story: village theater, "Kanchana 2", Maa's phone warning, 360° turn. Multi-voice (Charon/Puck/Kore/Leda), user song bed from 1:17.5 (gain 0.42, ducked 6 dB, off at the turn), voice-bed gap 11.7 dB, qa none. Code: `shorts/theater_art.py`, `shorts/theater_scenes.py`, `tools/theater_voice.py`, `tools/theater_produce.py`, script `docs/theater_part1_script.md` |
+
 ---
 
 ## 10. Story, character and voice-over upgrades (user feedback, 23 Dec 2026)
