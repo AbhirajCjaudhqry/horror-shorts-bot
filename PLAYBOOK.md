@@ -236,3 +236,33 @@ Afterwards commit `state/state.json` and push so the bot remembers the title.
 | बिस्तर के नीचे क्या था? | `output/bed_final/FINAL.mp4` | https://youtube.com/shorts/omB52l4kLVU | 57.9 s, 1080x1920, 30 fps, H.264/AAC, 21.8 MB, public upload 2026-12-22. Code: `shorts/bed_art.py`, `shorts/bed_scenes.py`, `tools/bed_voice.py`, `tools/bed_produce.py` |
 | आख़िरी ट्रेन के बाद की चाय (title: "Aakhri train ke baad ki chai") | `output/chai_final/FINAL.mp4` | https://youtube.com/shorts/tv6O3C0p3nU | 56.18 s, 1080x1920, 30 fps, H.264/AAC, 28.1 MB, public upload 2026-12-22. New world (Kamalpur station + chai tapri + home room) and new cast (Munna, Papa, woman in white saree); emotional-horror twist. Code: `shorts/chai_art.py`, `shorts/chai_scenes.py`, `tools/chai_voice.py`, `tools/chai_produce.py` |
 | दादी का गलत पता (title: "Dadi ne har laash ko galat pata bataya") | `output/dadi_final/FINAL.mp4` | https://youtube.com/shorts/KQ3ZoxYEHT4 | 58.83 s, 1080x1920, 30 fps, H.264/AAC, 24.4 MB, public upload 2026-12-22. User's story: Dadi whispers a wrong address into every corpse's ear; grandson whispers the right one into Tauji's ear; the dead of 55 years come back; her own body is under the neem tree behind the Yamuna; evil smile ending. Code: `shorts/dadi_art.py`, `shorts/dadi_scenes.py`, `tools/dadi_voice.py`, `tools/dadi_produce.py` |
+
+---
+
+## 10. Story, character and voice-over upgrades (user feedback, 23 Dec 2026)
+
+Weak points seen in "दादी का गलत पता" (fix these in every next film):
+- Story: the rules are explained up front ("गाँव का यही दस्तूर था"), the twist is told, not shown. Hook line is long (14 words). Shots 4-8 are information only, with no scare by 8-12 s.
+- Characters: only the narrator speaks. Dadi, Tauji and the boy have no own voice. Dadi has no lip movement in close-up speaking shots. Tauji and the ghosts are simple reused sprites.
+- Voice-over: one voice (Charon) for all 14 lines, one `atempo 1.30` for everything, same echo on each line, no whisper/breath, flat delivery.
+
+### Story
+1. Hook line: 10 words or less, present tense, one wrong detail. Do not explain the rule yet. Show it break first.
+2. Show, do not explain. Cut every line that tells backstory before shot 9. The twist must be visible in the art and spoken in the last 1-2 lines.
+3. First odd/scary visual by 8-12 s. No pure-information shots; every shot moves the story one step.
+4. Three beats only: normal -> rule broken -> consequence. Each line ends on a small question. Last line lands the moral or loops to line 1.
+5. Snap test: read line 1 and the last two lines only. They must make sense together and make you want the middle.
+
+### Characters
+6. Every main character has a name, one want, one fear, one secret. Give each a distinct silhouette (height, build, hair, colour, one prop) so they read even in a blurry thumbnail.
+7. At least 3 expressions per main character (calm, worry/fear, shock/anger) plus one key expression (evil smile, tears). Key close-up speaking shots get mouth shapes: 2-3 open/closed frames synced to the words.
+8. Give each character a "tell" (Dadi's smile, Tauji's hand, the boy's grip). Repeat it early, change it at the twist.
+9. Side characters (ghosts, crowd) must differ in height, build, clothing colour and pose. Never paste the same sprite twice next to itself.
+
+### Voice-over
+10. Separate voice takes for dialogue: narrator (Charon), Dadi (old, brittle voice), Tauji/ghost (slower, breathy, lower). Verify each take with STT.
+11. Vary `atempo`: narration 1.10-1.18, dialogue 0.95-1.05. Whispered lines stay slow. Never one tempo for the whole film.
+12. Hold 0.4-0.7 s of silence before the twist line; 0.2-0.3 s between dialogue turns.
+13. One processing per speaker: narrator light EQ/compressor; indoor dialogue dry; Tauji/ghost at the gate = echo + low-pass; Dadi whisper = close, high-pass, no echo. Duck the music under dialogue.
+14. Add breath, sigh or gasp where the art shows it. Keep the first word within 0.5 s.
+15. Test the audio alone, without video. Check: no flat 5 s stretch, the twist line is the slowest and clearest, and the turn between speakers is easy to hear.
