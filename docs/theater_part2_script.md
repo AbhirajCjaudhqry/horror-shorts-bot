@@ -1,271 +1,66 @@
-# Basant Talkies — Part 2 (FINAL): "Maa ka raaz"
-
-**Format:** Short · 60 s · 9:16 · ~150 words · 4 voices (narr=Narrator/Charon, ravi=Puck, maa=Kore, girl=Leda)
-**Music:** tools/horror_bed.py (original synth bed, no copyrighted song). **SFX:** earshot bank + existing SFX.
-**End part:** yes — no Part 3. Final beat must be terrifying and self-contained.
-
----
-
-## 1. Beat sheet (story-craft)
-
-Premise: Ravi wants to save Tina, but the red-frock girl wants a companion, so Maa must tell the truth she hid for 22 years, and Ravi must choose between saving Tina and becoming the next victim — and the ending shows the choice didn't matter.
-
-Format: Short 60s · Structure: Hook → one turn → button (one change, then a darker turn)
-Five-second moment: Maa says "woh meri chhoti behen thi" (the girl is Maa's sister)
-Open question at start: "red frock wali ladki kaun hai aur Tina kahan gayi?"
-
-| # | Beat | Turn (from → to) | Question opened / closed | Est. time |
-|---|------|-------------------|--------------------------|-----------|
-| 1 | Hook: screen still plays, Tina missing | safe → threatened | opens: Tina kahan hai? | 0:00–0:03 |
-| 2 | Ravi calls Maa; Maa rushes in | alone → help arrives | opens: Maa kya jaanti hai? | 0:03–0:08 |
-| 3 | Maa sees the screen, freezes | calm → dread | opens: Maa ne pehle bhi dekha? | 0:08–0:13 |
-| 4 | Maa's flashback: 22 yrs ago, she & her sister | unknown → known | opens: sister kya hui? | 0:13–0:24 |
-| 5 | "maine aankhein band kar li... behen nahi aayi" | hope → loss | opens: girl = sister? | 0:24–0:32 |
-| 6 | Girl appears: "Maa, tu aa gayi" | doubt → certainty | opens: ab kya hoga? | 0:32–0:40 |
-| 7 | Tina's voice from the screen: "bhaiya, dekh lo" | danger → panic | opens: Ravi kya karega? | 0:40–0:48 |
-| 8 | Ravi closes eyes, runs out (button) | fight → flight | closes: escape? | 0:48–0:55 |
-| 9 | Home: Maa's eyes are the girl's (turn) | relief → terror | closes: it followed | 0:55–0:60 |
-
-Ending: Ravi opens his eyes at home, Maa smiles, but her eyes are the girl's → "Ab tum bhi mere saath aao." Black. (planted at beat 6 — the girl wanted a companion)
-
----
-
-## 2. Hook set (hook-craft)
-
-Question the viewer should be asking at 0:03: "red frock wali ladki kaun hai, aur Tina kahan gayi?"
-Paid off at: beat 5 (Maa's sister) and beat 9 (it followed).
-
-### 1. Weird-fact hook (C5 Q5 S4 T5)
-SAY: "Basant Talkies 1998 me band hua. Par screen abhi bhi chalti hai."
-SHOW: dark theater, screen glowing, empty seats.
-TEXT: "SCREEN ABHI CHALTI HAI"
-NEXT: cut to Ravi calling Maa; Tina's empty seat.
-
-### 2. Stakes hook (C4 Q5 S5 T5)
-SAY: "Maa ne 22 saal pehle is theatre me apni behen kho di. Ab Ravi wahan hai."
-SHOW: Maa's photo (young) with a red-frock girl; theater exterior.
-TEXT: "22 SAAL PEHLE"
-NEXT: Maa running toward theater.
-
-### 3. Question hook (C4 Q4 S4 T5)
-SAY: "Agar theater me sabne peeche mudkar dekha... toh screen pe kaun tha?"
-SHOW: audience silhouettes facing screen, one empty seat.
-TEXT: "SCREEN PE KAUN?"
-NEXT: red frock girl's close-up from Part 1 (callback).
-
-Re-hooks: 0:24 → "kya woh Maa ki behen thi?" · 0:40 → "Tina abhi zinda hai kya?" · 0:55 → "ghar pe kya hua?"
-
-Rejected: "You won't believe" (bait), "Have you ever wondered" (fake question), roadmap opener.
-
----
-
-## 3. Packaging (packaging)
-
-Promise: After watching, you'll know who the red-frock girl really is and why the theater never lets anyone go.
-
-### Pair A (recommended)
-TITLE: "Maa ne 22 saal pehle behen kho di" (34 chars)
-THUMBNAIL: young Maa + red-frock girl (side by side), dark theater behind, text "22 SAAL"
-FIRST FRAME: screen glowing in dark theater (already moving)
-Why: stakes + personal + specific number.
-
-### Pair B
-TITLE: "Theater ka last show kabhi khatam nahi" (35 chars)
-THUMBNAIL: empty theater seat with red frock draped on it, screen glow.
-FIRST FRAME: red frock on empty seat.
-Why: visual curiosity (object where it shouldn't be).
-
-### Pair C
-TITLE: "Red frock wali ladki ka asli naam" (33 chars)
-THUMBNAIL: red frock girl close-up, eyes glowing, Maa's face reflected in her eyes.
-FIRST FRAME: girl's eyes (Part 1 callback).
-Why: direct answer to Part 1's question.
-
-Recommended A/B: Pair A vs Pair B (different angles: stakes vs curiosity).
-
-Description: "Basant Talkies ka last show 1998 me laga tha. Maa ne 22 saal pehle wahan apni chhoti behen kho di. Ab Ravi wahan hai aur Tina gayab hai. Part 2 (FINAL). #hindihorror #horrorstories #hindikahani #shorts"
-
-Tags: hindi horror, horror stories, hindi kahani, horror short, basant talkies, red frock, theater horror, scary story, hindi story, shorts
-
----
-
-## 4. Script (script-writing, production format)
-
-Word budget: 60s × 150 wpm = ~150 words. Draft below ≈ 148 words.
-
-```
-# Basant Talkies — Part 2 (FINAL)
-Format: Short · 60 s · 9:16 · ~148 words · energy punchy · profanity 1
-
-## 1 · HOOK (0:00–0:03)
-VO: Basant Talkies 1998 me band hua. Par screen abhi bhi chalti hai.
-VISUAL: dark theater, screen glowing, empty seats.
-ON-SCREEN: SCREEN ABHI CHALTI HAI
-SFX: low drone bed starts
-
-## 2 · SETUP (0:03–0:08)
-VO: Ravi ne phone uthaya. "Maa, Tina nahi hai yahan."
-VISUAL: Ravi in theater aisle, phone to ear; empty seat where Tina sat.
-SFX: phone ring (short)
-
-## 3 · MAA ARRIVES (0:08–0:13)
-VO: Maa darwaze pe aayi. Screen dekhi. Ruk gayi.
-VISUAL: Maa in doorway, frozen, staring at screen.
-SFX: footsteps stop; one heartbeat
-
-## 4 · FLASHBACK (0:13–0:24)
-VO: "22 saal pehle main yahan aayi thi. Chhoti behen ke saath. Red frock pehni thi usne."
-VISUAL: young Maa + red-frock girl, theater seats (sepia tint); screen playing.
-SFX: music box (soft) + bed swell
-
-## 5 · LOSS (0:24–0:32)
-VO: "Maine aankhein band kar li. Behen nahi aayi. Bas red frock reh gayi."
-VISUAL: young Maa running out, eyes shut; red frock left on seat.
-SFX: girl's distant laugh (low)
-
-## 6 · GIRL (0:32–0:40)
-VO: Screen pe red frock wali ladki. "Maa... tu aa gayi."
-VISUAL: girl on screen, smiling, hand reaching out.
-SFX: bed drops to silence for 0.4 s, then hit
-
-## 7 · TINA (0:40–0:48)
-VO: Screen se Tina ki aawaz: "Bhaiya... dekh lo ek baar."
-VISUAL: Tina's face flickering on screen; Ravi shaking.
-SFX: whisper (Tina's voice) + bed swell
-
-## 8 · ESCAPE (0:48–0:55)
-VO: Ravi ne aankhein band ki. Bhaga. Theater chhod diya.
-VISUAL: Ravi running out, eyes shut; theater door slams.
-SFX: footsteps running + door slam
-
-## 9 · HOME / TURN (0:55–1:00)
-VO: Ghar pe Maa mili. Mili. Muskaayi.
-VISUAL: home, Maa turns, smiles — but her eyes are the girl's (red).
-ON-SCREEN: (none — let the eyes land)
-SFX: one heartbeat, then silence
-FINAL: Maa: "Ab tum bhi mere saath aao." Black.
-
----
-Sources: original story (Part 1 seed). Word count: ~148 · Est. runtime: ~0:59 at 150 wpm
-```
-
----
-
-## 5. Voice direction (voice-direction)
-
-Casting: Maa = Kore (warm, haunted, slightly breaking), Ravi = Puck (scared, breathy), girl = Leda (sweet but wrong), narr = Charon (deadpan).
-Direction per line:
-- HOOK: deadpan, like stating a fact.
-- SETUP: scared, phone pressed close.
-- MAA ARRIVES: one word at a time, shocked.
-- FLASHBACK: soft, remembering, slight tremor on "chhoti behen".
-- LOSS: breaking, pause after "band kar li".
-- GIRL: sweet, inviting, wrong — smile in voice.
-- TINA: whisper, pleading.
-- ESCAPE: panicked, fast.
-- HOME/TURN: warm, then cold on "mere saath aao".
-
-Generate in chunks (one per beat). Level-match before judging. Verify each line with STT (existing qa.voice_matches). One change per retake, 3-strike rule.
-
----
-
-## 6. Motion design (motion-design)
-
-Motion map (HERO one per 5–10 s):
-- 0:00 HERO: screen glow reveal (expo-out, 10f)
-- 0:03 LINK: phone raise (small pop, 5f)
-- 0:08 HOLD: Maa frozen (no motion, stillness)
-- 0:13 LINK: sepia cross-dissolve (500ms)
-- 0:24 HERO: red frock left on seat (slow settle, 15f)
-- 0:32 HERO: girl's hand reaching out (overshoot 8%, 12f) + bed silence
-- 0:40 HERO: Tina's face flicker (glitch, 6f)
-- 0:48 LINK: running blur (whoosh, 8f)
-- 0:55 TURN: Maa's eyes change (slow zoom 5%, 20f) — the one hero of the ending
-
-Curves: arrive expo-out 0.16,1,0.3,1; exit 0.7,0,0.84,0. Hold ≥ 15f @30fps. Hard cuts on beats; one match cut (screen → Maa's eyes).
-
----
-
-## 7. Sound design (sound-design + earshot)
-
-- Bed: horror_bed.py (D harmonic minor cabaret-horror, 72 BPM) throughout, −32.9 dB under voice.
-- SFX: phone ring (short), one heartbeat (at Maa freeze + final), music box (flashback), girl's distant laugh (low), bed silence 0.4 s before girl's line (stop), whisper (Tina), running footsteps + door slam, final heartbeat then silence.
-- Levels: voice −18.5 dBFS, bed under voice −32.9 dBFS (gap 14.5 dB). Master −14 LUFS, ≤ −1 dBTP.
-- Verify with earshot: measure mix, timeline --cues, critique. Report numbers honestly.
-
----
-
-## 8. Art direction (art-direction)
-
-Look sheet (Part 1 carry-over, locked):
-Concept: "a theater that never stopped playing, and a sister who never left"
-School: cinematic documentary horror (cold, grainy, single-source light)
-Dials: density 3 · finish 7 · energy 6 · temperature 2 (cold) · realism 4 · humor 1 · era 1990s
-Palette: deep black #0A0A0F, screen amber #E8B04A, red frock #8B1A1A, skin warm #C9A882, blood red eyes #FF2222 (only at end)
-Type: Mukta (Devanagari captions, gold highlight)
-Texture: film grain 4.2–5.0, soft bloom on screen, dust motes in beam
-Never in this piece: no jump scares with sound (only one silence-drop), no gore, no third-wall break, no Part 3 card (it's the end).
-References: Part 1 frames (consistency), "Bhoot" poster palette.
-
----
-
-## 9. Art plan (theater_art.py / theater_scenes.py reuse)
-
-Reuse Part 1 modules with new shots:
-- shot 1: screen glow (reuse screen_film)
-- shot 2: aisle + phone (reuse corridor, add phone)
-- shot 3: Maa in doorway (reuse hall, Maa figure)
-- shot 4: flashback sepia (reuse hall seats, two figures: young Maa + red-frock girl)
-- shot 5: red frock on seat (reuse hall, close on seat)
-- shot 6: girl on screen (reuse girl_close, hand reaching)
-- shot 7: Tina face flicker (reuse screen_close, flicker)
-- shot 8: running out (reuse corridor, motion blur)
-- shot 9: home + Maa eyes (new: simple room, Maa figure, eyes change to red)
-
-New code: add `_home_scene`, `_flashback_tint`, reuse `_card_decor` for final black card ("बसंत टॉकीज़ — खत्म" in red).
-
----
-
-## 10. Human writing check (human-writing)
-
-- No "delve/tapestry/testament". 
-- No "It's not X, it's Y" (except one intentional: "Maa nahi, woh behen thi" — keep, it's the turn).
-- No roadmap ("First we'll..."). 
-- Payload first in hook.
-- Swearing: profanity 1 (mild) — one "damn" equivalent? Keep clean for Hindi audience; use "kya karu main" instead.
-- Run slop_check on final script.
-
----
-
-## 11. Pre-render checklist (editing-videos review-checklist)
-
-- [ ] Loudness: -14 LUFS, ≤ -1 dBTP (measure mix)
-- [ ] Duration ≈ 60 s, no black/silence at head/tail
-- [ ] Format: 1080×1920, 30 fps, 9:16, SDR BT.709, audio 48 kHz
-- [ ] Captions: ≤ 42 chars/line, ≤ 2 lines, ≥ 20 frames, reading ≤ 20 chars/s
-- [ ] Hook delivers promise in first seconds; no greeting/logo intro
-- [ ] Cuts not in middle of word; no unmotivated movement
-- [ ] Text contrast ≥ 4.5:1; ≥ 40 px at 1080p; title-safe 80%
-- [ ] Voice intelligible everywhere; no level jumps; room tone in gaps
-- [ ] Music 18–25 dB under voice, ducked; SFX under voice, not on key word
-- [ ] No clicks/pops/echo; licensed media only (original synth bed)
-- [ ] Render approved after preview; watch full export at 1×
-
----
-
-## 12. Upload plan
-
-Title: "Maa ne 22 saal pehle behen kho di" (Pair A)
-Description: "Basant Talkies ka last show 1998 me laga tha. Maa ne 22 saal pehle wahan apni chhoti behen kho di. Ab Ravi wahan hai aur Tina gayab hai. Part 2 (FINAL). #hindihorror #horrorstories #hindikahani #shorts"
-Tags: hindi horror, horror stories, hindi kahani, horror short, basant talkies, red frock, theater horror, scary story, hindi story, shorts
-Privacy: public. Thumbnail: auto (403 issue persists — note in reply).
-
-State update: append new idea + upload; mark as final part.
-
----
-
-## Decision needed from user
-
-Script + hook set + packaging + beat sheet + voice/motion/sound/art plans are above.
-Confirm to proceed with: (a) render (≈13 min), (b) QC + earshot check, (c) upload public.
-If changes wanted (e.g., different ending, different Tina beat), say now.
+# Basant Talkies — Part 2 (FINAL): "माँ का राज़" — locked script
+
+**Format:** Short · 62 s · 9:16 · 1080×1920 · 30 fps · 5 voices
+**Voices:** narr=Charon, ravi=Puck, maa=Kore, girl=Leda, tina=Zephyr (screen/phone filter)
+**Music:** `tools/horror_bed.py` (original synth bed). **SFX:** code synth in `tools/theater2_produce.py`.
+**End part:** yes — ends on "खत्म", no Part 3 card.
+
+Premise: the red-frock girl is Maa's little sister. 22 years ago Maa shut her eyes and ran;
+the girl stayed in Basant Talkies. Now the girl is on the screen, Tina's voice comes out of it,
+Ravi runs home with eyes shut — and Maa's eyes are the girl's. The girl wants a companion.
+
+## Locked lines (21 lines, 5 voices, 51.45 s raw)
+
+| # | Shot | Role | Line |
+|---|------|------|------|
+| 1 | 1 | narr | बसंत टॉकीज़... जहाँ फ़िल्म कभी ख़त्म नहीं होती। |
+| 2 | 1 | narr | पिछली बार... मैंने उसकी आँखों में देख लिया था। |
+| 3 | 2 | ravi | माँ... टीना नहीं है यहाँ। |
+| 4 | 2 | narr | हॉल खाली था। पर स्क्रीन पर... कोई था। |
+| 5 | 3 | narr | तभी दरवाज़े पर... माँ आ गईं। |
+| 6 | 3 | maa | बसंत टॉकीज़?! बेटा... तुम यहाँ कैसे? |
+| 7 | 4 | maa | बाईस साल पहले... मैं यहाँ अपनी छोटी बहन के साथ आई थी। |
+| 8 | 4 | narr | लाल फ्रॉक पहनी थी उसने। |
+| 9 | 5 | maa | फ़िल्म के बीच... सब मेरी तरफ़ मुड़ गए। |
+| 10 | 5 | maa | मैंने आँखें बंद कर लीं... और भाग आई। |
+| 11 | 5 | maa | वो वापस नहीं आई। |
+| 12 | 5 | narr | सिर्फ़ उसकी लाल फ्रॉक... उसी सीट पर रह गई। |
+| 13 | 6 | girl | दीदी... तूने मुझे अकेला छोड़ दिया। |
+| 14 | 7 | girl | भैया... टीना को भी बुला लूँ? |
+| 15 | 7 | tina | भैया... एक बार... देख लो। |
+| 16 | 8 | narr | मैं आँखें बंद करके... भागा। |
+| 17 | 8 | narr | दरवाज़ा... ज़ोर से बंद हुआ। |
+| 18 | 9 | narr | घर पहुँचा... तो माँ मुस्कुरा रही थीं। |
+| 19 | 9 | ravi | माँ... तुम ठीक हो? |
+| 20 | 9 | narr | पर उनकी आँखों में... वही लड़की थी। |
+| 21 | 9 | girl | अब तुम भी... मेरे साथ चलो। |
+
+## 9 shots (new art in `shorts/theater2_art.py`, scenes in `shorts/theater2_scenes.py`)
+
+1. **Hook** — close on the red frock alone on a seat, screen flicker, pill "बसंत टॉकीज़ · भाग 2"; slow push + sway.
+2. **Ravi alone** — aisle, phone to ear, "माँ कॉलिंग..." pill, vibrating phone, empty Tina seat, cold blue phone glow.
+3. **Maa arrives** — corridor; Maa walks in (bob + sway walk-in), stops dead, red hall light on her.
+4. **Flashback 22 years ago** — sepia hall, young Maa (yellow kameez, braid, red dupatta) + little sister (red frock) walk down the aisle, sit, the girl's hand reaches for Maa's; pill "22 साल पहले".
+5. **The loss** — beat A: young Maa, hands over her eyes, runs out (sepia, shaking camera); cut on "वो वापस नहीं आई" to the red frock settling on the empty seat.
+6. **Girl on the screen** — screen fill; the red-frock girl's face, one arm reaching out of the screen (grows with the line); Ravi's dark silhouette at the foot of the screen.
+7. **Tina on the screen** — Tina's face flickering, open-mouth pulse, glitch bars/tears, static specks; Ravi shaking.
+8. **Escape** — corridor; Ravi runs away from behind (2-step run cycle, bob, tilt); hall door leaf slams shut with flash; red crack dies.
+9. **Home + turn** — home room: Maa's back (green saree, bun) → turns to face → close-up: warm smile, eyes turn blood-red with veins, red glow; then black + "खत्म / बसंत टॉकीज़" card.
+
+## Sound design (code synth)
+
+- Bed: `horror_bed.py` (D harmonic minor, 72 BPM) under all lines; duck 0.50 (girl 0.40); near-out in shots 2–3; off when the eyes change.
+- SFX: projector + heartbeat + boom (hook); phone vibrate/ping/crackle (2); footsteps + thali + heartbeat (3); crowd murmur/laugh + music-box notes for the memory (4); running steps + child laugh + boom (5); tape squeal + boom + whoosh + whisper (6); glitch static bursts + boom + heartbeat + breath (7); running steps + heavy door slam thud + boom + heartbeat (8); heartbeat, creak, rising tone + boom at the eye turn, final heartbeats, black-card boom (9).
+- Levels (measured): voice rms −17.5 dBFS, bed under voice −32.2 dBFS, gap 14.7 dB; loudnorm −14 LUFS, TP −1.5 dB.
+
+## Art direction (locked)
+
+- Look: Part 1 palette carried over — deep black, amber screen, red frock, warm skin; blood-red eyes only at the end.
+- New sprites: `young_maa(expr, step)` (calm/scared/shut, 2 walk frames), `maa_back()`, `maa_close(eye)`, `ravi_run_back(step)`, `frock_sprite()`, `home_bg()`, `screen_girl(t, reach)`, `screen_tina(t, glitch)`, `screen_static(t)`, `sepia()`.
+- Finish per shot: grain 4.6–5.2, bloom 0.30–0.34, warm tint for sepia shots, cold tint for screen shots.
+
+## Delivery
+
+- Output: `output/theater2_final/FINAL.mp4` — 62.28 s, 1080×1920, 30 fps, H.264/AAC, 31.58 MB.
+- Title: "Maa ne 22 saal pehle behen kho di" (34 chars, Pair A).
+- Note: the first (wrong) Part 2 upload `5JRx9nhSWSk` reused Part 1 visuals; remove it in YouTube Studio (API token has no delete scope).

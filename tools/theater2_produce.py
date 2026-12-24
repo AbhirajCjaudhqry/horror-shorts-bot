@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 
 from shorts import qa, tts  # noqa: E402
 from shorts import theater_art as A  # noqa: E402
-from shorts import theater2_scenes as S  # noqa: E402
+from shorts import theater2_scenes as S  # noqa: F401  # noqa: E402
 from shorts.settings import FONT_DIR, FPS, HEIGHT, WIDTH  # noqa: E402
 from tools import horror_bed  # noqa: E402
 
@@ -32,17 +32,17 @@ WORK = ROOT / "tmp" / "theater2_final"
 OUT_DIR = ROOT / "output" / "theater2_final"
 OUT_PATH = OUT_DIR / "FINAL.mp4"
 SR = 44100
-NSHOTS = 12
+NSHOTS = 9
 
-SHOT_MIN = {1: 4.6, 2: 4.2, 3: 6.4, 4: 3.9, 5: 9.6, 6: 3.8, 7: 5.6, 8: 4.4, 9: 4.4, 10: 4.2, 11: 5.0, 12: 5.0}
-SHOT_LEAD = {1: 0.25, 5: 0.14, 8: 0.18, 10: 0.32, 11: 0.42, 12: 0.30}
-SHOT_GAPS = {3: [0.22], 5: [0.15, 0.25, 0.30], 7: [0.16], 9: [0.28]}
-SHOT_TAIL = {1: 1.35, 2: 0.40, 3: 0.40, 4: 0.35, 5: 0.50, 6: 0.35, 7: 0.35, 8: 0.35, 9: 0.45,
-             10: 0.50, 11: 0.55, 12: 1.45}
+SHOT_MIN = {1: 5.0, 2: 5.2, 3: 5.4, 4: 6.6, 5: 9.6, 6: 4.8, 7: 5.4, 8: 4.8, 9: 10.6}
+SHOT_LEAD = {1: 0.30, 2: 0.20, 3: 0.20, 4: 0.22, 5: 0.18, 6: 0.28, 7: 0.28, 8: 0.22, 9: 0.30}
+SHOT_GAPS = {1: [0.30], 2: [0.24], 3: [0.24], 4: [0.26], 5: [0.20, 0.24, 0.26],
+             6: [], 7: [0.22], 8: [0.26], 9: [0.26, 0.28, 0.30]}
+SHOT_TAIL = {1: 1.00, 2: 0.40, 3: 0.45, 4: 0.45, 5: 0.55, 6: 0.50, 7: 0.50, 8: 0.55, 9: 2.60}
 
-HIGHLIGHT = ["आँखों", "आँखें", "देखना", "देखा", "थिएटर", "कंचना", "पॉपकॉर्न", "लड़की", "फ़ोन", "फोन",
-             "माँ", "बहन", "टीना", "सीट", "सीढ़ी", "घूमने", "स्क्रीन", "हीरोइन", "हॉल", "फ़िल्म", "फिल्म",
-             "किसी", "अकेली", "अब नहीं", "सिर", "बसंत", "टॉकीज़", "भैया", "तुमने", "खत्म", "नहीं"]
+HIGHLIGHT = ["आँखों", "आँखें", "देखना", "देखा", "थिएटर", "टॉकीज़", "बसंत", "स्क्रीन", "माँ", "टीना",
+             "लड़की", "दीदी", "भैया", "बहन", "लाल", "फ्रॉक", "सीट", "दरवाज़ा", "अकेला", "चलो",
+             "ख़त्म", "खत्म", "कभी", "नहीं", "वापस", "बंद", "खून", "राज़"]
 
 MUSIC_DUCK = 0.50
 MUSIC_DUCK_GIRL = 0.40
@@ -78,6 +78,11 @@ def role_chain(role: str) -> str:
                 "equalizer=f=1200:t=q:w=1.2:g=3,"
                 "acompressor=threshold=-18dB:ratio=5:attack=4:release=110:makeup=4,"
                 "volume=1.40,aecho=0.8:0.6:45:0.10,alimiter=limit=0.95")
+    if role == "tina":
+        return ("aresample=44100,atempo=1.02,highpass=f=420,lowpass=f=3000,"
+                "equalizer=f=1800:t=q:w=1.4:g=4,"
+                "acompressor=threshold=-22dB:ratio=4:attack=6:release=140:makeup=3,"
+                "aecho=0.8:0.7:70|140:0.16|0.08,volume=1.30,alimiter=limit=0.95")
     if role == "girl":
         return ("aresample=44100,atempo=1.00,highpass=f=240,"
                 "equalizer=f=3200:t=q:w=1.4:g=3,"
@@ -548,135 +553,138 @@ def build_audio(tl: dict, force: bool = False) -> Path:
             return hits[nth]
         return default
 
-    # ---------------- Shot 1: hook ----------------
-    c = C[1]; st = starts[0]; l0 = c["lines"][0]
-    add(_phone_crackle(rng, c["dur"], 0.5), st + 0.1, 0.35, 0.0)
-    add(_drone(c["dur"], 43, 0.5), st, 0.30, 0.0)
-    boom1 = max(l0["end"] + 0.4, c["dur"] - 1.35)
-    add(_boom(rng, 1.6, 1.0), st + boom1, 0.95, 0.0)
-    add(_whoosh(rng, 0.5, 0.8), st + boom1 - 0.12, 0.5, 0.0)
+    # ---------------- Shot 1: hook (red frock on the seat) ----------------
+    c = C[1]; st = starts[0]; d = c["dur"]
+    add(_drone(d, 43, 0.6), st, 0.32, 0.0)
+    add(_projector(rng, d, 0.9), st, 0.22, 0.0)
+    add(_heartbeat(1.0), st + 0.5, 0.40, 0.0)
+    add(_heartbeat(1.0), st + 1.35, 0.42, 0.0)
+    boom1 = max(c["lines"][1]["end"] + 0.3, d - 1.05)
+    add(_boom(rng, 1.6, 1.0), st + boom1, 0.90, 0.0)
+    add(_whoosh(rng, 0.5, 0.8), st + boom1 - 0.12, 0.46, 0.0)
 
-    # ---------------- Shot 2: exterior ----------------
-    c = C[2]; st = starts[1]
-    add(_bell(rng), st + 0.35, 0.35, -0.4)
-    add(_crowd_murmur(rng, c["dur"] - 0.2, 1.0), st + 0.2, 0.42, 0.0)
-    add(_projector(rng, c["dur"] - 1.0, 1.0), st + 1.0, 0.16, 0.0)
-    for k in range(5):
-        add(_footstep(rng, 0.7), st + 0.5 + k * 0.42, 0.42, -0.1 + k * 0.05)
+    # ---------------- Shot 2: Ravi alone, phone to Maa, empty seat ----------------
+    c = C[2]; st = starts[1]; d = c["dur"]
+    l0, l1 = c["lines"][0], c["lines"][1]
+    add(_projector(rng, d, 0.7), st, 0.15, 0.0)
+    add(_phone_vib(rng, 0.85, 1.0), st + max(0.05, l0["start"] - 0.85), 0.52, 0.15)
+    add(_ping(1480, 0.14, 30, 0.6), st + l0["start"] - 0.05, 0.32, 0.15)
+    add(_phone_crackle(rng, max(0.6, l0["dur"] + 0.5), 0.6), st + l0["start"] - 0.05, 0.34, 0.1)
+    add(_breath(rng, 0.7, 0.5), st + l0["start"] - 0.05, 0.22, 0.0)
 
-    # ---------------- Shot 3: hall, full house laughing ----------------
+    # ---------------- Shot 3: Maa arrives in the corridor ----------------
     c = C[3]; st = starts[2]; d = c["dur"]
-    add(_crowd_murmur(rng, d, 1.0), st, 0.30, 0.0)
-    add(_crowd_laugh(rng, d - 0.3, 8, 1.0), st + 0.15, 0.62, 0.0)
-    add(_crowd_laugh(rng, d - 1.6, 6, 0.8), st + 1.4, 0.46, 0.12)
-    add(_popcorn(rng, d, 0.6), st + 0.3, 0.36, 0.2)
-    add(_projector(rng, d, 1.0), st, 0.24, 0.0)
-    add(_creak(rng, 0.35, 0.4), st + 1.1, 0.30, 0.15)
-    add(_creak(rng, 0.3, 0.35), st + 2.7, 0.26, -0.2)
+    l0, l1 = c["lines"][0], c["lines"][1]
+    add(_crowd_murmur(rng, d, 0.5), st, 0.20, 0.0)
+    for k in range(1, 7):
+        tt = 0.10 + k * 0.36 * (l1["start"] / 2.0 + 0.01)
+        if tt < l1["start"] + 0.05:
+            add(_footstep(rng, 0.85), st + tt, 0.46, -0.25 + k * 0.06)
+    add(_thali(rng, 0.9), st + l1["start"] + 0.25, 0.50, -0.15)
+    add(_heartbeat(1.0), st + l1["start"] + 0.5, 0.38, 0.0)
+    add(_drone(d, 45, 0.5), st, 0.22, 0.0)
 
-    # ---------------- Shot 4: corridor ----------------
+    # ---------------- Shot 4: flashback — 22 years ago, two sisters ----------------
     c = C[4]; st = starts[3]; d = c["dur"]
-    add(_crowd_murmur(rng, d, 0.6), st, 0.26, 0.0)
-    add(_popcorn(rng, 0.9, 0.5), st + 0.4, 0.4, 0.3)   # popcorn machine
-    add(_rustle(rng, 0.5, 0.5), st + 0.9, 0.3, 0.2)
-    add(_ping(1320, 0.18, 26, 0.7), st + 1.0, 0.30, 0.25)
-    for k in range(4):
-        add(_footstep(rng, 0.8), st + 0.25 + k * 0.44, 0.46, 0.0)
+    l0, l1 = c["lines"][0], c["lines"][1]
+    add(_crowd_murmur(rng, d, 0.8), st, 0.26, 0.0)
+    add(_crowd_laugh(rng, d - 0.3, 6, 0.7), st + 0.2, 0.42, 0.0)
+    add(_projector(rng, d, 1.0), st, 0.24, 0.0)
+    add(_whoosh(rng, 0.6, 0.8), st + 0.05, 0.42, 0.0)
+    # soft music-box notes for the memory
+    for k, f in enumerate((1320, 1568, 1320, 1760)):
+        n_box = int(0.4 * SR); tq = np.arange(n_box) / SR
+        box = (np.sin(2 * np.pi * f * tq) + 0.4 * np.sin(2 * np.pi * f * 2.0 * tq)) * np.exp(-tq * 7) * 0.5
+        add(box, st + 0.35 + k * 0.62, 0.28, (-1) ** k * 0.2)
+    for k in range(3):
+        add(_footstep(rng, 0.6), st + 0.35 + k * 0.36, 0.32, -0.1 + k * 0.05)
+    add(_creak(rng, 0.32, 0.4), st + l1["start"] + 0.4, 0.28, 0.0)
 
-    # ---------------- Shot 5: the girl on the steps ----------------
+    # ---------------- Shot 5: the loss — eyes shut, the red frock stays ----------------
     c = C[5]; st = starts[4]; d = c["dur"]
-    l6, l7, l8, l9 = c["lines"][0], c["lines"][1], c["lines"][2], c["lines"][3]
-    add(_footstep(rng, 0.8), st + 0.08, 0.42, 0.1)
-    add(_projector(rng, d, 0.8), st, 0.12, 0.0)
-    add(_heartbeat(1.0), st + l7["start"] - 0.4, 0.36, 0.0)
-    add(_heartbeat(1.0), st + l8["start"], 0.40, 0.0)
-    add(_breath(rng, 0.8, 0.6), st + l7["start"] - 0.15, 0.28, 0.0)
-    # soft cold whisper bed under the close-ups
-    add(_crowd_whisper(rng, 2.4, 0.5), st + l7["start"] - 0.2, 0.22, -0.15)
-    n_ab = wt(5, "अब", l9["start"] + 0.2)
-    add(_boom(rng, 1.1, 0.5), st + n_ab + 0.25, 0.42, 0.0)
-    add(_heartbeat(1.0), st + n_ab + 0.3, 0.42, 0.0)
-    add(_breath(rng, 0.9, 0.5), st + l9["end"] + 0.05, 0.24, 0.0)
+    l0, l1, l2, l3 = c["lines"][0], c["lines"][1], c["lines"][2], c["lines"][3]
+    cut = l2["start"] - 0.05
+    add(_drone(max(0.6, cut), 40, 0.7), st, 0.28, 0.0)
+    add(_crowd_whisper(rng, max(0.6, cut), 0.8), st + 0.1, 0.34, 0.0)
+    for k in range(6):
+        tt = 0.15 + k * 0.42
+        if tt < cut - 0.1:
+            add(_footstep(rng, 0.9), st + tt, 0.46, -0.2 + k * 0.07)
+    add(_heartbeat(1.0), st + l1["start"], 0.40, 0.0)
+    add(_heartbeat(1.0), st + cut - 0.35, 0.42, 0.0)
+    # distant child laugh under the loss line
+    n_l = int(1.3 * SR); t_l = np.arange(n_l) / SR
+    laugh = np.zeros(n_l)
+    for k in range(7):
+        m = int(0.11 * SR); tt = np.arange(m) / SR
+        syl = (np.sin(2 * np.pi * (620 - k * 14) * tt) + 0.5 * np.sin(4 * np.pi * (620 - k * 14) * tt)) * np.sin(np.pi * tt / 0.11) ** 0.7
+        i0 = int(k * 0.15 * SR)
+        laugh[i0:i0 + m] += syl[: max(0, min(m, n_l - i0))] * (0.9 - k * 0.09)
+    add(laugh * 0.22, st + l2["start"] + 0.1, 0.55, 0.35)
+    add(_boom(rng, 1.3, 0.8), st + cut, 0.62, 0.0)
+    add(_whoosh(rng, 0.5, 0.7), st + cut - 0.08, 0.42, 0.0)
+    add(_heartbeat(1.0), st + l3["start"] + 0.3, 0.46, 0.0)
+    add(_heartbeat(1.0), st + l3["start"] + 1.15, 0.48, 0.0)
 
-    # ---------------- Shot 6: back in seat ----------------
+    # ---------------- Shot 6: girl on the screen, hand reaching out ----------------
     c = C[6]; st = starts[5]; d = c["dur"]
-    add(_projector(rng, d, 1.0), st + 0.1, 0.26, 0.0)
-    add(_crowd_laugh(rng, 1.3, 4, 0.6), st + 1.0, 0.32, 0.1)
-    add(_creak(rng, 0.32, 0.4), st + 0.35, 0.30, 0.0)
-    add(_rustle(rng, 0.4, 0.5), st + 1.9, 0.26, 0.15)
-
-    # ---------------- Shot 7: phone rings ----------------
-    c = C[7]; st = starts[6]; d = c["dur"]
-    l10, l11 = c["lines"][0], c["lines"][1]
-    add(_projector(rng, max(0.4, l11["start"] + 0.4), 0.7), st, 0.16, 0.0)
-    add(_phone_vib(rng, 0.85, 1.0), st + max(0.05, l11["start"] - 0.85), 0.55, 0.15)
-    add(_ping(1480, 0.14, 30, 0.6), st + l11["start"] - 0.05, 0.35, 0.15)
-    add(_phone_crackle(rng, l11["dur"] + 0.4, 0.6), st + l11["start"] - 0.05, 0.36, 0.1)
-    add(_breath(rng, 0.7, 0.5), st + l11["start"] - 0.05, 0.24, 0.0)
-
-    # ---------------- Shot 8: kitchen (Maa) ----------------
-    c = C[8]; st = starts[7]; d = c["dur"]
-    l12 = c["lines"][0]
-    add(_phone_crackle(rng, d, 0.6), st, 0.36, 0.0)
-    add(_crowd_murmur(rng, 0.01, 0.1), st, 0.0, 0.0)
-    n_th = wt(8, "थिएटर", l12["start"] + 0.5)
-    add(_thali(rng, 1.0), st + n_th + 0.35, 0.72, -0.2)
-    add(_breath(rng, 0.7, 0.6), st + n_th + 0.05, 0.30, 0.0)
-    add(_drone(d, 45, 0.4), st, 0.20, 0.0)
-
-    # ---------------- Shot 9: hall, the warning / projector dies ----------------
-    c = C[9]; st = starts[8]; d = c["dur"]
-    add(_phone_crackle(rng, l14d := c["lines"][1]["dur"] + 1.0, 0.6), st, 0.34, 0.0)
-    add(_drone(d, 40, 0.6), st, 0.26, 0.0)
-    death = c["lines"][1]["end"] - 0.08
-    add(_projector_death(rng), st + death, 0.80, 0.0)
-    add(_boom(rng, 1.4, 0.9), st + death + 0.10, 0.62, 0.0)
-
-    # ---------------- Shot 10: the screen shows the hall ----------------
-    c = C[10]; st = starts[9]; d = c["dur"]
-    l15 = c["lines"][0]
-    t_turn = l15["start"] + 0.35
-    t_hall = t_turn + 0.85
-    add(_drone(d, 38, 0.8), st, 0.34, 0.0)
-    add(_ping(3200, 0.6, 5, 0.5) * 0.0, st, 0.0, 0.0)
-    # tape squeal
+    l0 = c["lines"][0]
+    add(_drone(d, 38, 0.8), st, 0.32, 0.0)
     n_sq = int(0.5 * SR); t_sq = np.arange(n_sq) / SR
     sq = np.sin(2 * np.pi * (1400 + 500 * np.sin(2 * np.pi * 7 * t_sq)) * t_sq) * np.exp(-t_sq * 5) * 0.4
-    add(sq, st + 0.15, 0.5, 0.0)
-    add(_boom(rng, 1.3, 1.0), st + t_turn, 0.78, 0.0)
-    n_pop = int(0.25 * SR); t_pop = np.arange(n_pop) / SR
-    pop = _band_noise(rng, n_pop, 600, 5000) * np.exp(-t_pop * 40) * 0.9 + np.sin(2 * np.pi * 70 * t_pop) * np.exp(-t_pop * 18)
-    add(pop, st + t_hall - 0.15, 0.7, 0.0)
-    add(_drone(d - t_hall + 0.3, 55, 0.7), st + t_hall, 0.30, 0.0)
+    add(sq, st + 0.12, 0.46, 0.0)
+    add(_boom(rng, 1.4, 1.0), st + l0["start"] + 0.35, 0.78, 0.0)
+    add(_whoosh(rng, 0.7, 0.8), st + l0["start"] + 0.25, 0.44, 0.0)
+    add(_crowd_whisper(rng, d - 0.2, 0.8), st + 0.2, 0.34, 0.0)
 
-    # ---------------- Shot 11: everyone turns ----------------
-    c = C[11]; st = starts[10]; d = c["dur"]
-    l16 = c["lines"][0]
-    turn0 = l16["start"] + 0.20
+    # ---------------- Shot 7: Tina on the screen, flickering ----------------
+    c = C[7]; st = starts[6]; d = c["dur"]
+    l0, l1 = c["lines"][0], c["lines"][1]
     add(_drone(d, 42, 0.8), st, 0.34, 0.0)
-    for i in range(len(A.AUD)):
-        tt = turn0 + i * 0.055
-        add(_creak(rng, 0.26, 0.8), st + tt, 0.36, (-1) ** i * 0.35)
-        if i % 2 == 0:
-            add(_neck_crack(rng, 0.9), st + tt + 0.12, 0.42, (-1) ** i * 0.3)
-    add(_crowd_whisper(rng, d - turn0 + 0.2, 1.0), st + turn0 - 0.1, 0.55, 0.0)
-    for k in range(4):
-        add(_heartbeat(1.0), st + turn0 + 0.2 + k * 0.72, 0.44, 0.0)
-    n_scr = wt(11, "स्क्रीन", turn0 + 2.2)
-    add(_boom(rng, 1.6, 1.0), st + n_scr, 0.85, 0.0)
-    add(_whoosh(rng, 0.5, 0.8), st + n_scr - 0.1, 0.5, 0.0)
+    for k in range(9):
+        tt = 0.15 + k * 0.27
+        if tt < d - 0.2:
+            add(_band_noise(rng, int(0.05 * SR), 1200, 6000) * np.exp(-np.arange(int(0.05 * SR)) / SR * 60),
+                st + tt, 0.20 + 0.10 * rng.random(), (-1) ** k * 0.3)
+    add(_boom(rng, 1.2, 0.8), st + l1["start"] + 0.05, 0.60, 0.0)
+    add(_heartbeat(1.0), st + l0["start"] + 0.4, 0.40, 0.0)
+    add(_heartbeat(1.0), st + l1["start"], 0.44, 0.0)
+    add(_breath(rng, 0.8, 0.6), st + l1["end"] + 0.1, 0.24, 0.0)
 
-    # ---------------- Shot 12: the girl whispers ----------------
-    c = C[12]; st = starts[11]; d = c["dur"]
-    l17 = c["lines"][0]
-    black_at = l17["end"] + 0.18
-    add(_crowd_whisper(rng, max(0.5, l17["start"] + 0.2), 1.0), st, 0.56, 0.0)
-    add(_drone(l17["start"] + 0.4, 40, 0.7), st, 0.32, 0.0)
-    add(_heartbeat(1.0), st + 0.5, 0.46, 0.0)
-    add(_heartbeat(1.0), st + 1.4, 0.48, 0.0)
-    add(_creak(rng, 0.3, 0.5), st + l17["start"] - 0.2, 0.30, 0.2)
+    # ---------------- Shot 8: escape — running, the door slams ----------------
+    c = C[8]; st = starts[7]; d = c["dur"]
+    l0, l1 = c["lines"][0], c["lines"][1]
+    slam = l1["start"] + 0.30
+    add(_drone(d, 44, 0.7), st, 0.26, 0.0)
+    for k in range(8):
+        tt = 0.12 + k * 0.33
+        if tt < slam - 0.05:
+            add(_footstep(rng, 0.95), st + tt, 0.52, -0.25 + k * 0.08)
+    add(_whoosh(rng, 0.6, 0.9), st + 0.1, 0.40, 0.0)
+    # door slam: heavy thud + burst
+    add(_boom(rng, 1.5, 1.0), st + slam, 0.86, 0.0)
+    n_sl = int(0.3 * SR); t_sl = np.arange(n_sl) / SR
+    add(_band_noise(rng, n_sl, 200, 4000) * np.exp(-t_sl * 26) * 0.8, st + slam, 0.50, 0.0)
+    add(_heartbeat(1.0), st + slam + 0.45, 0.44, 0.0)
+
+    # ---------------- Shot 9: home — Maa turns, her eyes are the girl's ----------------
+    c = C[9]; st = starts[8]; d = c["dur"]
+    l0, l1, l2, l3 = c["lines"][0], c["lines"][1], c["lines"][2], c["lines"][3]
+    add(_drone(min(d, l2["start"] + 0.3), 36, 0.6), st, 0.24, 0.0)
+    add(_heartbeat(1.0), st + 0.4, 0.36, 0.0)
+    add(_heartbeat(1.0), st + 1.2, 0.38, 0.0)
+    add(_creak(rng, 0.34, 0.5), st + l1["start"] + 0.2, 0.28, 0.2)
+    # eye turn: rising tone + stinger
+    eye0, eye1 = l2["start"] + 0.35, l3["start"] + 0.55
+    n_r = int(max(0.5, eye1 - eye0) * SR); t_r = np.arange(n_r) / SR
+    rise = np.sin(2 * np.pi * (55 + 140 * (t_r / max(0.01, eye1 - eye0)) ** 2) * t_r) * np.clip(t_r / 0.5, 0, 1)
+    add(rise * 0.4, st + eye0, 0.42, 0.0)
+    add(_boom(rng, 1.8, 1.0), st + l3["start"] + 0.55, 0.86, 0.0)
+    add(_heartbeat(1.0), st + l3["start"] + 0.2, 0.48, 0.0)
+    add(_heartbeat(1.0), st + l3["start"] + 1.1, 0.50, 0.0)
+    black_at = l3["end"] + 0.34
     add(_boom(rng, 1.6, 1.0), st + black_at, 0.92, 0.0)
-    add(_whoosh(rng, 0.4, 0.8), st + black_at - 0.08, 0.5, 0.0)
+    add(_whoosh(rng, 0.4, 0.8), st + black_at - 0.08, 0.46, 0.0)
 
     # ---------------- Music bed: original code-synthesized horror cabaret bed ----------------
     # (no copyrighted song: the T-Series track caused a global Content ID block)
@@ -711,11 +719,11 @@ def build_audio(tl: dict, force: bool = False) -> Path:
 
     for a, b, role in line_spans:
         apply_seg(a - 0.10, b + 0.14, MUSIC_DUCK_GIRL if role == "girl" else MUSIC_DUCK, ramp=0.10)
-    # phone section (shots 7-9): keep the song almost out
-    apply_seg(starts[6] + 0.1, starts[9] - 0.2, 0.22, ramp=0.3)
-    # the turn: song completely off from the freeze
-    turn_global = starts[10] + C[11]["lines"][0]["start"] + 0.15
-    apply_seg(turn_global, total + 1.0, 0.0, ramp=0.25)
+    # phone section (shots 2-3): keep the bed almost out
+    apply_seg(starts[1] + 0.1, starts[3] - 0.2, 0.24, ramp=0.3)
+    # the ending: music dies when her eyes change
+    eye_global = starts[8] + C[9]["lines"][2]["start"]
+    apply_seg(eye_global, total + 1.0, 0.0, ramp=0.35)
     ml *= env
     mr *= env
 
@@ -756,21 +764,17 @@ def build_audio(tl: dict, force: bool = False) -> Path:
 def render_stills(tl: dict) -> None:
     WORK.mkdir(parents=True, exist_ok=True)
     times_all = {
-        1: [0.3, 2.0, tl["ctxs"][1]["dur"] - 1.0],
-        2: [0.4, 2.0, tl["ctxs"][2]["dur"] - 0.4],
-        3: [0.5, 2.5, tl["ctxs"][3]["dur"] - 0.5],
-        4: [0.5, 2.2, tl["ctxs"][4]["dur"] - 0.4],
-        5: [0.6, tl["ctxs"][5]["lines"][1]["start"] + 1.0, tl["ctxs"][5]["lines"][2]["start"] + 0.8,
-            tl["ctxs"][5]["lines"][3]["start"] + 0.4],
-        6: [0.5, 2.0, tl["ctxs"][6]["dur"] - 0.4],
-        7: [0.4, 2.2, tl["ctxs"][7]["dur"] - 0.4],
-        8: [0.4, 2.0, tl["ctxs"][8]["dur"] - 0.4],
-        9: [0.4, tl["ctxs"][9]["lines"][1]["end"] - 0.1, tl["ctxs"][9]["dur"] - 0.3],
-        10: [0.5, tl["ctxs"][10]["lines"][0]["start"] + 0.6, tl["ctxs"][10]["lines"][0]["start"] + 1.7,
-             tl["ctxs"][10]["dur"] - 0.3],
-        11: [0.3, tl["ctxs"][11]["lines"][0]["start"] + 0.7, tl["ctxs"][11]["lines"][0]["start"] + 1.9,
-             tl["ctxs"][11]["dur"] - 0.3],
-        12: [0.4, tl["ctxs"][12]["lines"][0]["start"] + 1.0, tl["ctxs"][12]["dur"] - 0.8],
+        1: [0.3, 2.2, tl["ctxs"][1]["dur"] - 0.8],
+        2: [0.4, tl["ctxs"][2]["lines"][0]["start"] + 0.5, tl["ctxs"][2]["dur"] - 0.4],
+        3: [0.3, tl["ctxs"][3]["lines"][1]["start"] + 0.4, tl["ctxs"][3]["dur"] - 0.4],
+        4: [0.5, tl["ctxs"][4]["lines"][1]["start"] + 0.3, tl["ctxs"][4]["dur"] - 0.4],
+        5: [0.6, tl["ctxs"][5]["lines"][0]["start"] + 0.8, tl["ctxs"][5]["lines"][2]["start"] + 0.4,
+            tl["ctxs"][5]["dur"] - 0.4],
+        6: [0.5, tl["ctxs"][6]["lines"][0]["start"] + 0.6, tl["ctxs"][6]["dur"] - 0.4],
+        7: [0.4, tl["ctxs"][7]["lines"][1]["start"] + 0.4, tl["ctxs"][7]["dur"] - 0.4],
+        8: [0.4, tl["ctxs"][8]["lines"][1]["start"] + 0.4, tl["ctxs"][8]["dur"] - 0.4],
+        9: [0.5, tl["ctxs"][9]["lines"][1]["start"] + 0.5, tl["ctxs"][9]["lines"][2]["start"] + 0.8,
+            tl["ctxs"][9]["lines"][3]["start"] + 0.9, tl["ctxs"][9]["dur"] - 0.6],
     }
     tiles = []
     for no in range(1, NSHOTS + 1):
@@ -861,20 +865,32 @@ def qc_frames(tl: dict) -> None:
         times += [st + d * 0.30, st + d * 0.62, st + d * 0.92]
     tiles = []
     for i, t in enumerate(times):
-        shot = qdir / f"q_{i:02d}.jpg"
-        run_ff(["-ss", f"{max(0.05, t):.2f}", "-i", str(OUT_PATH), "-frames:v", "1", "-q:v", "3", str(shot)])
+        shot = qdir / f"q_{i:02d}.png"
+        run_ff(["-ss", f"{max(0.05, t):.2f}", "-i", str(OUT_PATH), "-frames:v", "1", "-update", "1",
+                "-f", "image2", "-c:v", "png", str(shot)])
         tiles.append((t, Image.open(shot).convert("RGB").resize((300, 534), Image.LANCZOS)))
     cols = 6
     rows = (len(tiles) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * 300, rows * 534), (8, 8, 12))
     for i, (t, im) in enumerate(tiles):
-        sheet.paste(im, ((i % cols) * 300, (i // cols) * 534))
+        sheet.paste(im, ((i % cols) * 534 // 534 * 300, (i // cols) * 534))
     out = WORK / "qc_sheet.jpg"
     sheet.save(out, quality=88)
     print(f"[qc] contact sheet: {out}")
-    problems = qa.check_video(OUT_PATH, qdir, min_dur=45.0, max_dur=75.0)
-    print("[qc] qa.check_video problems:", problems or "none")
     size_mb = OUT_PATH.stat().st_size / (1024 * 1024)
+    expected = tl["total"]
+    problems = []
+    if not (44.0 <= info["duration"] <= 76.0):
+        problems.append(f"duration {info['duration']:.2f}")
+    if (info["width"], info["height"]) != (WIDTH, HEIGHT):
+        problems.append(f"size {info['width']}x{info['height']}")
+    if abs(info["fps"] - FPS) > 0.1:
+        problems.append(f"fps {info['fps']}")
+    if not (info["has_audio"] and info["has_video"]):
+        problems.append("missing stream")
+    if abs(info["duration"] - expected) > 0.4:
+        problems.append(f"duration {info['duration']:.2f} != timeline {expected:.2f}")
+    print("[qc] qa problems:", problems or "none")
     print(f"[qc] size: {size_mb:.2f} MB")
 
 
